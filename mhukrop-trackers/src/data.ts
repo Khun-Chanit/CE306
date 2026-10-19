@@ -9,7 +9,7 @@ export const initialRestaurants: Restaurant[] = [
         rating: 4.8,
         crispness: 4.9,
         menu: "ก๋วยจั๊บหมูกรอบ / หมูกรอบเปล่าจิ้มซีอิ๊วดำ",
-        image: "https://images.unsplash.com/photo-1544025162-d76694265947?q=80&w=600&auto=format&fit=crop",
+        image: "",
         badge: "Michelin Bib Gourmand",
         isClosed: false,
         reviews: [
@@ -24,7 +24,7 @@ export const initialRestaurants: Restaurant[] = [
         rating: 4.6,
         crispness: 4.8,
         menu: "ชุดข้าวหมูกรอบคลาสสิก / ต้มมะระ / ต้มยำขาหมู",
-        image: "https://images.unsplash.com/photo-1625938145744-e380515399b7?q=80&w=600&auto=format&fit=crop",
+        image: "",
         badge: "ตำนานประชาชื่น",
         isClosed: false,
         reviews: [
@@ -39,7 +39,7 @@ export const initialRestaurants: Restaurant[] = [
         rating: 4.5,
         crispness: 4.7,
         menu: "ข้าวหมูกรอบธานี / หมูกรอบพริกเกลือจัดจ้าน",
-        image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=600&auto=format&fit=crop",
+        image: "",
         badge: "เจ้าดังย่านอารีย์",
         isClosed: false,
         reviews: [
@@ -54,7 +54,7 @@ export const initialRestaurants: Restaurant[] = [
         rating: 4.6,
         crispness: 4.6,
         menu: "ข้าวหมูกรอบกุนเชียงไข่ยางมะตอย",
-        image: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?q=80&w=600&auto=format&fit=crop",
+        image: "",
         badge: "ตำนานซอยสุกร",
         isClosed: false,
         reviews: [
@@ -69,8 +69,8 @@ export const initialRestaurants: Restaurant[] = [
         rating: 4.7,
         crispness: 4.8,
         menu: "ยำหมูกรอบทรงเครื่อง / มาม่าเจ๊โอวหมูกรอบ",
-        image: "https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?q=80&w=600&auto=format&fit=crop",
-        badge: "Michelin Guide",
+        image: "",
+        badge: "Michelin Bib Gourmand",
         isClosed: false,
         reviews: [
             { reviewer: "MidnightSnack", rating: 5.0, crisp: 4.8, comment: "ยำหมูกรอบคือที่สุด! หนังกรอบสู้ฟัน นานแค่ไหนก็ยังยอมต่อคิว" }
@@ -84,7 +84,7 @@ export const initialRestaurants: Restaurant[] = [
         rating: 4.7,
         crispness: 4.9,
         menu: "หมูกรอบกวางตุ้งดั้งเดิม / หมูกรอบมงคล",
-        image: "https://images.unsplash.com/photo-1541544741938-0af808871cc0?q=80&w=600&auto=format&fit=crop",
+        image: "",
         badge: "Cantonese Fine Dining",
         isClosed: false,
         reviews: [
