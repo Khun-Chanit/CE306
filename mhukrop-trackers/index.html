@@ -258,8 +258,22 @@
             <form onsubmit="submitNewShop(event)" class="space-y-3">
                 <input type="text" id="newShopName" required placeholder="ชื่อร้าน" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
                 <input type="text" id="newShopZone" required placeholder="ย่าน" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
-                <input type="text" id="newShopMenu" required placeholder="เมนูแนะนำ" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
-                <input type="text" id="newShopAddress" required placeholder="พิกัด/ที่อยู่" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
+                <div>
+                    <label class="block text-[11px] text-gray-400 mb-1">เมนูแนะนำ (เพิ่มได้หลายเมนู)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="newShopMenuInput" placeholder="เช่น ข้าวหมูกรอบ แล้วกด Enter" onkeydown="menuInputKeydown(event, 'newShop')" class="flex-1 bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
+                        <button type="button" onclick="addMenuItem('newShop')" class="bg-[#1c202b] hover:bg-orange-500 border border-[#2c3140] text-gray-200 px-3 rounded-xl text-xs font-bold transition">
+                            <i class="fa-solid fa-plus mr-1"></i>เพิ่ม
+                        </button>
+                    </div>
+                    <div id="newShopMenuList" class="flex flex-wrap gap-1.5 mt-2"></div>
+                </div>
+                <input type="text" id="newShopAddress" required placeholder="ที่อยู่ร้าน เช่น 46 ซอยจันทน์ 44 เขตบางคอแหลม กรุงเทพฯ" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
+                <div>
+                    <label class="block text-[11px] text-gray-400 mb-1"><i class="fa-solid fa-map-location-dot text-orange-500 mr-1"></i>ลิงก์ Google Maps (ไม่บังคับ)</label>
+                    <input type="url" id="newShopMapUrl" placeholder="https://maps.app.goo.gl/..." class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
+                    <p class="text-[10px] text-gray-500 mt-1">เปิด Google Maps → กด "แชร์" → "คัดลอกลิงก์" แล้ววางที่นี่ ถ้าไม่ใส่ ระบบจะค้นหาจากชื่อร้านและที่อยู่ให้</p>
+                </div>
                 <div>
                     <label class="block text-[11px] text-gray-400 mb-1">ดาวเริ่มต้น (1-5)</label>
                     <input type="number" id="newShopRating" min="1" max="5" step="0.1" value="4.0" required class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
@@ -297,8 +311,15 @@
             <form onsubmit="submitEditMenu(event)" class="space-y-3">
                 <input type="hidden" id="editMenuShopId">
                 <div>
-                    <label class="block text-[11px] text-gray-400 mb-1">เมนูแนะนำ</label>
-                    <input type="text" id="editMenuInput" required placeholder="เช่น หมูกรอบคั่วพริกเกลือ" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
+                    <label class="block text-[11px] text-gray-400 mb-1">เมนูแนะนำ (เพิ่ม / ลบ / แก้ไขได้)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="editMenuInput" placeholder="เช่น หมูกรอบคั่วพริกเกลือ แล้วกด Enter" onkeydown="menuInputKeydown(event, 'editMenu')" class="flex-1 bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
+                        <button type="button" onclick="addMenuItem('editMenu')" class="bg-[#1c202b] hover:bg-orange-500 border border-[#2c3140] text-gray-200 px-3 rounded-xl text-xs font-bold transition">
+                            <i class="fa-solid fa-plus mr-1"></i>เพิ่ม
+                        </button>
+                    </div>
+                    <div id="editMenuList" class="flex flex-wrap gap-1.5 mt-2"></div>
+                    <p class="text-[10px] text-gray-500 mt-1">คลิกที่ชื่อเมนูเพื่อแก้ไข หรือกด × เพื่อลบ</p>
                 </div>
                 <button type="submit" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 text-white py-2.5 rounded-xl font-bold text-xs mt-2">บันทึกเมนูแนะนำ</button>
             </form>

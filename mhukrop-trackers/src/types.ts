@@ -16,5 +16,6 @@ export interface Restaurant {
     image: string;
     badge?: string;
     isClosed?: boolean;
+    mapUrl?: string | null;
     reviews: Review[];
 }

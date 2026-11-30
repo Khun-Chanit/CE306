@@ -81,6 +81,69 @@ function toNumber(value: unknown): number | null {
     return Number.isFinite(num) ? num : null;
 }
 
+const MENU_SEPARATOR = ' / ';
+const MAX_MENU_ITEMS = 10;
+const MAX_MENU_ITEM_LENGTH = 100;
+
+// รับเมนูแนะนำได้ทั้งแบบ array (JSON) หรือข้อความคั่นด้วย "/" แล้วรวมเป็นข้อความเดียวเก็บในคอลัมน์ menu
+function normalizeMenu(value: unknown): { menu: string | null; error?: string } {
+    let items: unknown[] = [];
+    if (Array.isArray(value)) {
+        items = value;
+    } else if (typeof value === 'string') {
+        const trimmed = value.trim();
+        let parsed: unknown = null;
+        if (trimmed.startsWith('[')) {
+            try {
+                parsed = JSON.parse(trimmed);
+            } catch {
+                parsed = null;
+            }
+        }
+        items = Array.isArray(parsed) ? parsed : trimmed.split(/\s*\/\s*|\n/);
+    }
+
+    const cleaned = [...new Set(
+        items
+            .filter((item): item is string => typeof item === 'string')
+            .map(item => item.trim())
+            .filter(item => item.length > 0)
+    )];
+
+    if (cleaned.length === 0) return { menu: null, error: 'กรุณาเพิ่มเมนูแนะนำอย่างน้อย 1 เมนู' };
+    if (cleaned.length > MAX_MENU_ITEMS) return { menu: null, error: `เมนูแนะนำเพิ่มได้สูงสุด ${MAX_MENU_ITEMS} เมนู` };
+    if (cleaned.some(item => item.length > MAX_MENU_ITEM_LENGTH)) {
+        return { menu: null, error: `ชื่อเมนูแต่ละรายการต้องไม่เกิน ${MAX_MENU_ITEM_LENGTH} ตัวอักษร` };
+    }
+    return { menu: cleaned.join(MENU_SEPARATOR) };
+}
+
+// ลิงก์ Google Maps (ไม่บังคับ) ต้องเป็น http/https และเป็นโดเมนของ Google Maps
+function normalizeMapUrl(value: unknown): { mapUrl: string | null; error?: string } {
+    const text = requiredText(value);
+    if (!text) return { mapUrl: null };
+
+    const invalid = { mapUrl: null, error: 'ลิงก์ Google Maps ไม่ถูกต้อง (ตัวอย่าง: https://maps.app.goo.gl/...)' };
+    let url: URL;
+    try {
+        url = new URL(text);
+    } catch {
+        return invalid;
+    }
+
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return invalid;
+
+    const host = url.hostname.toLowerCase();
+    const isGoogleHost = /^(www\.|maps\.)?google\.[a-z.]+$/.test(host);
+    const isMapsLink =
+        host === 'maps.app.goo.gl' ||
+        (host === 'goo.gl' && url.pathname.startsWith('/maps')) ||
+        (isGoogleHost && (host.startsWith('maps.') || url.pathname.startsWith('/maps')));
+
+    if (!isMapsLink || text.length > 2000) return invalid;
+    return { mapUrl: url.toString() };
+}
+
 function hashPassword(password: string): string {
     const salt = crypto.randomBytes(16).toString('hex');
     const hash = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -148,6 +211,18 @@ function requireAdmin(req: Request, res: Response, next: NextFunction): void {
 function uploadedImageUrl(req: Request, filename: string): string {
     const host = req.get('host') || `localhost:${PORT}`;
     return `${req.protocol}://${host}/uploads/${filename}`;
+}
+
+function removeUploadedImage(imageUrl: unknown): void {
+    if (typeof imageUrl !== 'string') return;
+    const marker = '/uploads/';
+    const index = imageUrl.indexOf(marker);
+    if (index === -1) return;
+
+    const filename = path.basename(imageUrl.slice(index + marker.length));
+    if (!filename) return;
+
+    fs.promises.unlink(path.join(uploadDir, filename)).catch(() => {});
 }
 
 async function notifyAdmins(type: string, message: string, restaurantId: number | null): Promise<void> {
@@ -235,7 +310,7 @@ app.post('/api/v1/auth/logout', requireAuth, async (req: Request, res: Response)
 // 1. GET: ดึงข้อมูลร้านค้าที่อนุมัติแล้วพร้อมรีวิว
 app.get('/api/v1/restaurants', requireAuth, async (_req: Request, res: Response) => {
     try {
-        const shopRes = await pool.query("SELECT * FROM restaurants WHERE status = 'approved' ORDER BY rating DESC, id ASC");
+        const shopRes = await pool.query("SELECT * FROM restaurants WHERE status = 'approved' AND is_closed = FALSE ORDER BY rating DESC, id ASC");
         const revRes = await pool.query('SELECT * FROM reviews ORDER BY created_at DESC');
 
         const data = shopRes.rows.map(shop => ({
@@ -243,6 +318,7 @@ app.get('/api/v1/restaurants', requireAuth, async (_req: Request, res: Response)
             rating: parseFloat(shop.rating),
             crispness: parseFloat(shop.crispness),
             isClosed: shop.is_closed,
+            mapUrl: shop.map_url ?? null,
             reviews: revRes.rows
                 .filter(r => r.restaurant_id === shop.id)
                 .map(r => ({
@@ -274,7 +350,8 @@ app.get('/api/v1/restaurants/pending', requireAuth, requireAdmin, async (_req: R
             ...shop,
             rating: parseFloat(shop.rating),
             crispness: parseFloat(shop.crispness),
-            isClosed: shop.is_closed
+            isClosed: shop.is_closed,
+            mapUrl: shop.map_url ?? null
         })));
     } catch (err) {
         console.error(err);
@@ -289,10 +366,19 @@ app.post('/api/v1/restaurants', requireAuth, upload.single('imageFile'), async (
         const name = requiredText(body.name);
         const zone = requiredText(body.zone);
         const address = requiredText(body.address);
-        const menu = requiredText(body.menu);
 
-        if (!name || !zone || !address || !menu) {
-            return res.status(400).json({ error: 'กรุณากรอกชื่อร้าน ย่าน ที่อยู่ และเมนูแนะนำให้ครบถ้วน' });
+        if (!name || !zone || !address) {
+            return res.status(400).json({ error: 'กรุณากรอกชื่อร้าน ย่าน และที่อยู่ให้ครบถ้วน' });
+        }
+
+        const { menu, error: menuError } = normalizeMenu(body.menu);
+        if (!menu) {
+            return res.status(400).json({ error: menuError });
+        }
+
+        const { mapUrl, error: mapUrlError } = normalizeMapUrl(body.mapUrl);
+        if (mapUrlError) {
+            return res.status(400).json({ error: mapUrlError });
         }
 
         const ratingValue = toNumber(body.rating);
@@ -315,9 +401,9 @@ app.post('/api/v1/restaurants', requireAuth, upload.single('imageFile'), async (
         }
 
         const result = await pool.query(
-            `INSERT INTO restaurants (name, zone, address, menu, image, badge, rating, crispness, status, created_by)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-            [name, zone, address, menu, finalImage, badge, initialRating, initialRating, status, req.user?.id ?? null]
+            `INSERT INTO restaurants (name, zone, address, menu, image, badge, rating, crispness, status, created_by, map_url)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+            [name, zone, address, menu, finalImage, badge, initialRating, initialRating, status, req.user?.id ?? null, mapUrl]
         );
 
         if (!isAdminUser) {
@@ -381,9 +467,9 @@ app.put('/api/v1/restaurants/:id/menu', requireAuth, requireAdmin, async (req: R
             return res.status(400).json({ error: 'รหัสร้านค้าไม่ถูกต้อง' });
         }
 
-        const menu = requiredText(req.body?.menu);
+        const { menu, error: menuError } = normalizeMenu(req.body?.menu);
         if (!menu) {
-            return res.status(400).json({ error: 'กรุณากรอกเมนูแนะนำ' });
+            return res.status(400).json({ error: menuError });
         }
 
         const result = await pool.query(
@@ -532,7 +618,7 @@ app.post('/api/v1/reviews', requireAuth, async (req: Request, res: Response) => 
     }
 });
 
-// 6. DELETE (Soft Delete): admin ซ่อน/ลบร้านออกจากหน้าเว็บ
+// 6. DELETE: admin ลบร้านออกจากระบบ
 app.delete('/api/v1/restaurants/:id', requireAuth, requireAdmin, async (req: Request, res: Response) => {
     try {
         const id = toNumber(req.params.id);
@@ -540,12 +626,14 @@ app.delete('/api/v1/restaurants/:id', requireAuth, requireAdmin, async (req: Req
             return res.status(400).json({ error: 'รหัสร้านค้าไม่ถูกต้อง' });
         }
 
-        const result = await pool.query('UPDATE restaurants SET is_closed = TRUE WHERE id = $1 RETURNING id', [id]);
+        // ลบจริงออกจากฐานข้อมูล (reviews/notifications ถูกลบตามด้วย ON DELETE CASCADE)
+        const result = await pool.query('DELETE FROM restaurants WHERE id = $1 RETURNING id, image', [id]);
         if (result.rows.length === 0) {
             return res.status(404).json({ error: 'ไม่พบร้านค้าที่ต้องการลบ' });
         }
 
-        res.json({ message: 'Restaurant closed/deleted' });
+        removeUploadedImage(result.rows[0].image);
+        res.json({ message: 'Restaurant deleted' });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Failed to delete restaurant' });
@@ -599,6 +687,11 @@ app.use((err: Error & { status?: number }, _req: Request, res: Response, _next: 
     res.status(err.status || 500).json({ error: err.message || 'Internal server error' });
 });
 
+// เพิ่มคอลัมน์ใหม่ให้ฐานข้อมูลเดิมอัตโนมัติ (ไม่กระทบข้อมูลที่มีอยู่)
+async function ensureSchema(): Promise<void> {
+    await pool.query('ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS map_url TEXT');
+}
+
 async function ensureAdminUser(): Promise<void> {
     const existing = await pool.query('SELECT id FROM users WHERE username = $1', [ADMIN_USERNAME]);
     if (existing.rows.length === 0) {
@@ -615,7 +708,7 @@ app.listen(PORT, () => {
     pool.query('SELECT 1')
         .then(() => {
             console.log('PostgreSQL connected');
-            return ensureAdminUser();
+            return ensureSchema().then(ensureAdminUser);
         })
         .catch((err: Error) => console.error('PostgreSQL connection failed:', err.message));
 });

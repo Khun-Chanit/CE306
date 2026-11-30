@@ -12,6 +12,7 @@ interface PendingShop {
     address: string;
     menu: string;
     image: string;
+    mapUrl?: string | null;
     proposed_by?: string | null;
 }
 
@@ -31,6 +32,113 @@ function escapeHtml(value: unknown): string {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+// ใช้ลิงก์ Google Maps ที่บันทึกไว้ ถ้าไม่มีให้ค้นหาจากชื่อร้าน + ที่อยู่
+function mapLink(shop: { name: string; address: string; mapUrl?: string | null }): string {
+    if (shop.mapUrl && /^https?:\/\//i.test(shop.mapUrl)) return shop.mapUrl;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.name + ' ' + shop.address)}`;
+}
+
+// ---------- เมนูแนะนำ (หลายรายการ) ----------
+type MenuEditorKey = 'newShop' | 'editMenu';
+const MAX_MENU_ITEMS = 10;
+const menuDrafts: Record<MenuEditorKey, string[]> = { newShop: [], editMenu: [] };
+
+function parseMenu(menu: string | null | undefined): string[] {
+    return String(menu ?? '')
+        .split(/\s*\/\s*|\n/)
+        .map(item => item.trim())
+        .filter(item => item.length > 0);
+}
+
+function menuInputEl(key: MenuEditorKey): HTMLInputElement | null {
+    return document.getElementById(key === 'newShop' ? 'newShopMenuInput' : 'editMenuInput') as HTMLInputElement | null;
+}
+
+function renderMenuDraft(key: MenuEditorKey): void {
+    const list = document.getElementById(key === 'newShop' ? 'newShopMenuList' : 'editMenuList');
+    if (!list) return;
+
+    const items = menuDrafts[key];
+    if (items.length === 0) {
+        list.innerHTML = '<span class="text-[10px] text-gray-500">ยังไม่มีเมนูแนะนำ</span>';
+        return;
+    }
+
+    list.innerHTML = items.map((item, index) => `
+        <span class="inline-flex items-center gap-1 bg-amber-500/10 border border-amber-500/40 text-amber-300 text-[11px] font-semibold pl-2 pr-1 py-1 rounded-lg">
+            <button type="button" onclick="editMenuItem('${key}', ${index})" class="hover:underline" title="แก้ไขเมนูนี้">${escapeHtml(item)}</button>
+            <button type="button" onclick="removeMenuItem('${key}', ${index})" class="text-gray-400 hover:text-red-400 px-1" title="ลบเมนูนี้">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </span>
+    `).join('');
+}
+
+// เพิ่มข้อความที่พิมพ์ค้างไว้ในช่อง input เข้า list (คืนค่า false ถ้าเพิ่มไม่ได้)
+function commitMenuInput(key: MenuEditorKey, showAlert: boolean): boolean {
+    const input = menuInputEl(key);
+    if (!input) return true;
+
+    const newItems = parseMenu(input.value);
+    if (newItems.length === 0) return true;
+
+    const merged = [...menuDrafts[key]];
+    newItems.forEach(item => {
+        if (!merged.includes(item)) merged.push(item);
+    });
+
+    if (merged.length > MAX_MENU_ITEMS) {
+        if (showAlert) alert(`เมนูแนะนำเพิ่มได้สูงสุด ${MAX_MENU_ITEMS} เมนู`);
+        return false;
+    }
+
+    menuDrafts[key] = merged;
+    input.value = '';
+    renderMenuDraft(key);
+    return true;
+}
+
+export function addMenuItem(key: MenuEditorKey): void {
+    commitMenuInput(key, true);
+    menuInputEl(key)?.focus();
+}
+
+export function removeMenuItem(key: MenuEditorKey, index: number): void {
+    menuDrafts[key].splice(index, 1);
+    renderMenuDraft(key);
+}
+
+export function editMenuItem(key: MenuEditorKey, index: number): void {
+    const input = menuInputEl(key);
+    const item = menuDrafts[key][index];
+    if (!input || item === undefined) return;
+
+    // ถ้ามีข้อความค้างอยู่ในช่อง ให้เก็บเข้า list ก่อน
+    if (!commitMenuInput(key, true)) return;
+
+    menuDrafts[key].splice(menuDrafts[key].indexOf(item), 1);
+    input.value = item;
+    renderMenuDraft(key);
+    input.focus();
+}
+
+export function menuInputKeydown(e: KeyboardEvent, key: MenuEditorKey): void {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        addMenuItem(key);
+    }
+}
+
+function collectMenu(key: MenuEditorKey): string[] | null {
+    if (!commitMenuInput(key, true)) return null;
+    if (menuDrafts[key].length === 0) {
+        alert('กรุณาเพิ่มเมนูแนะนำอย่างน้อย 1 เมนู');
+        menuInputEl(key)?.focus();
+        return null;
+    }
+    return [...menuDrafts[key]];
 }
 
 async function fetchRestaurants(): Promise<void> {
@@ -113,7 +221,14 @@ function renderRestaurants(data: Restaurant[]): void {
                                 </button>
                             ` : ''}
                         </div>
-                        <p class="text-xs font-bold text-amber-400">${escapeHtml(shop.menu)}</p>
+                        <ul class="space-y-0.5">
+                            ${parseMenu(shop.menu).map(item => `
+                                <li class="text-xs font-bold text-amber-400 flex items-start gap-1.5">
+                                    <i class="fa-solid fa-utensils text-[9px] mt-1 text-orange-500"></i>
+                                    <span>${escapeHtml(item)}</span>
+                                </li>
+                            `).join('') || '<li class="text-xs text-gray-500">-</li>'}
+                        </ul>
                     </div>
                     ${shop.reviews && shop.reviews.length > 0 ? `
                         <div class="bg-[#1a1d26]/80 p-2.5 rounded-xl text-xs text-gray-300 border border-[#252936] italic">
@@ -128,7 +243,7 @@ function renderRestaurants(data: Restaurant[]): void {
                     <i class="fa-solid fa-pen"></i>
                     <span>เขียนรีวิว</span>
                 </button>
-                <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.name + ' ' + shop.address)}" target="_blank" class="bg-[#1a1d26] text-gray-200 px-3 py-2 rounded-xl text-xs border border-[#2a2f3d]">
+                <a href="${escapeHtml(mapLink(shop))}" target="_blank" rel="noopener noreferrer" title="${shop.mapUrl ? 'เปิดลิงก์ Google Maps ของร้าน' : 'ค้นหาร้านใน Google Maps'}" class="bg-[#1a1d26] text-gray-200 px-3 py-2 rounded-xl text-xs border border-[#2a2f3d]">
                     <i class="fa-solid fa-map-location-dot"></i>
                 </a>
             </div>
@@ -167,6 +282,9 @@ function renderPendingShops(shops: PendingShop[]): void {
                     <p class="text-sm font-bold text-white">${escapeHtml(shop.name)}</p>
                     <p class="text-[11px] text-orange-400">ย่าน${escapeHtml(shop.zone)} • ${escapeHtml(shop.menu)}</p>
                     <p class="text-[11px] text-gray-500">${escapeHtml(shop.address)}</p>
+                    <a href="${escapeHtml(mapLink(shop))}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-sky-400 hover:underline">
+                        <i class="fa-solid fa-map-location-dot mr-1"></i>${shop.mapUrl ? 'เปิดลิงก์ Google Maps ที่แนบมา' : 'ค้นหาใน Google Maps (ไม่ได้แนบลิงก์)'}
+                    </a>
                     <p class="text-[10px] text-amber-400 mt-0.5">เสนอโดย: ${escapeHtml(shop.proposed_by || '-')}</p>
                 </div>
             </div>
@@ -404,18 +522,22 @@ export async function submitNewShop(e: Event): Promise<void> {
     e.preventDefault();
     const nameInput = document.getElementById('newShopName') as HTMLInputElement | null;
     const zoneInput = document.getElementById('newShopZone') as HTMLInputElement | null;
-    const menuInput = document.getElementById('newShopMenu') as HTMLInputElement | null;
     const addressInput = document.getElementById('newShopAddress') as HTMLInputElement | null;
     const ratingInput = document.getElementById('newShopRating') as HTMLInputElement | null;
     const fileInput = document.getElementById('newShopImageFile') as HTMLInputElement | null;
 
-    if (!nameInput || !zoneInput || !menuInput || !addressInput) return;
+    if (!nameInput || !zoneInput || !addressInput) return;
+
+    const menuItems = collectMenu('newShop');
+    if (!menuItems) return;
 
     const formData = new FormData();
     formData.append('name', nameInput.value);
     formData.append('zone', zoneInput.value);
-    formData.append('menu', menuInput.value);
+    formData.append('menu', JSON.stringify(menuItems));
     formData.append('address', addressInput.value);
+    const mapUrlInput = document.getElementById('newShopMapUrl') as HTMLInputElement | null;
+    if (mapUrlInput?.value.trim()) formData.append('mapUrl', mapUrlInput.value.trim());
     formData.append('rating', ratingInput?.value || '4.0');
     if (fileInput?.files && fileInput.files[0]) {
         formData.append('imageFile', fileInput.files[0]);
@@ -431,6 +553,9 @@ export async function submitNewShop(e: Event): Promise<void> {
             ? `เพิ่มร้าน "${nameInput.value}" เรียบร้อยแล้ว!`
             : `ส่งคำขอเพิ่มร้าน "${nameInput.value}" แล้ว รอการอนุมัติจากแอดมิน`);
         closeModal('addShopModal');
+        (e.target as HTMLFormElement | null)?.reset();
+        menuDrafts.newShop = [];
+        renderMenuDraft('newShop');
         await fetchRestaurants();
         if (isAdmin) await fetchPendingShops();
     } else {
@@ -492,8 +617,10 @@ export function openEditMenu(shopId: number): void {
 
     if (idInput) idInput.value = shopId.toString();
     if (titleEl) titleEl.innerText = `ร้าน: ${shop.name}`;
-    if (menuInput) menuInput.value = shop.menu;
+    if (menuInput) menuInput.value = '';
 
+    menuDrafts.editMenu = parseMenu(shop.menu);
+    renderMenuDraft('editMenu');
     openModal('editMenuModal');
 }
 
@@ -501,15 +628,13 @@ export async function submitEditMenu(e: Event): Promise<void> {
     e.preventDefault();
 
     const idInput = document.getElementById('editMenuShopId') as HTMLInputElement | null;
-    const menuInput = document.getElementById('editMenuInput') as HTMLInputElement | null;
-    if (!idInput || !menuInput) return;
+    if (!idInput) return;
 
     const id = Number(idInput.value);
-    const menu = menuInput.value.trim();
-    if (!Number.isInteger(id) || !menu) {
-        alert('กรุณากรอกเมนูแนะนำ');
-        return;
-    }
+    if (!Number.isInteger(id)) return;
+
+    const menu = collectMenu('editMenu');
+    if (!menu) return;
 
     const res = await apiFetch(`/restaurants/${id}/menu`, {
         method: 'PUT',
@@ -527,7 +652,8 @@ export async function submitEditMenu(e: Event): Promise<void> {
 }
 
 export async function adminDeleteShop(id: number): Promise<void> {
-    if (!confirm('คุณต้องการลบร้านนี้ออกจากหน้าเว็บใช่หรือไม่?')) return;
+    const shop = restaurants.find(r => r.id === id);
+    if (!confirm(`คุณต้องการลบร้าน "${shop?.name ?? id}" ใช่หรือไม่?\n(รีวิวทั้งหมดของร้านนี้จะถูกลบด้วย และไม่สามารถกู้คืนได้)`)) return;
 
     const res = await apiFetch(`/restaurants/${id}`, { method: 'DELETE' });
     if (res.ok) {
@@ -615,6 +741,10 @@ declare global {
         openEditImageModal: typeof openEditImageModal;
         submitEditImage: typeof submitEditImage;
         openEditMenu: typeof openEditMenu;
+        addMenuItem: typeof addMenuItem;
+        removeMenuItem: typeof removeMenuItem;
+        editMenuItem: typeof editMenuItem;
+        menuInputKeydown: typeof menuInputKeydown;
         submitEditMenu: typeof submitEditMenu;
         adminDeleteShop: typeof adminDeleteShop;
         approveShop: typeof approveShop;
@@ -640,6 +770,10 @@ window.submitNewShop = submitNewShop;
 window.openEditImageModal = openEditImageModal;
 window.submitEditImage = submitEditImage;
 window.openEditMenu = openEditMenu;
+window.addMenuItem = addMenuItem;
+window.removeMenuItem = removeMenuItem;
+window.editMenuItem = editMenuItem;
+window.menuInputKeydown = menuInputKeydown;
 window.submitEditMenu = submitEditMenu;
 window.adminDeleteShop = adminDeleteShop;
 window.approveShop = approveShop;
@@ -654,6 +788,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     isAdmin = user.role === 'admin';
     updateUserUI(user);
+    renderMenuDraft('newShop');
 
     await fetchRestaurants();
     if (isAdmin) {
