@@ -1,8 +1,53 @@
-import { Restaurant, Review } from './types.js';
-import { initialRestaurants } from './data.js';
+import { Restaurant } from './types.js';
+import { apiFetch, clearSession, logout, requireSession } from './auth.js';
+import type { AuthUser } from './auth.js';
 
-let restaurants: Restaurant[] = [...initialRestaurants];
-let isAdmin: boolean = false;
+let restaurants: Restaurant[] = [];
+let isAdmin = false;
+
+interface PendingShop {
+    id: number;
+    name: string;
+    zone: string;
+    address: string;
+    menu: string;
+    image: string;
+    proposed_by?: string | null;
+}
+
+interface NotificationItem {
+    id: number;
+    type: string;
+    message: string;
+    restaurant_id: number | null;
+    is_read: boolean;
+    created_at: string;
+}
+
+function escapeHtml(value: unknown): string {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+async function fetchRestaurants(): Promise<void> {
+    try {
+        const response = await apiFetch('/restaurants');
+        if (response.status === 401) {
+            clearSession();
+            location.href = 'login.html';
+            return;
+        }
+        if (!response.ok) throw new Error('Network response was not ok');
+        restaurants = await response.json();
+        filterRestaurants();
+    } catch (error) {
+        console.error('Error fetching restaurants:', error);
+    }
+}
 
 function renderRestaurants(data: Restaurant[]): void {
     const grid = document.getElementById('restaurantGrid') as HTMLDivElement | null;
@@ -26,26 +71,32 @@ function renderRestaurants(data: Restaurant[]): void {
     data.forEach((shop: Restaurant) => {
         const card = document.createElement('div');
         card.className = `bg-[#13151c] rounded-2xl border border-[#232734] overflow-hidden shadow-xl hover:border-orange-500/50 transition duration-300 flex flex-col justify-between relative ${shop.isClosed ? 'opacity-50' : ''}`;
-        
+
         const stars = '★'.repeat(Math.floor(shop.rating)) + (shop.rating % 1 >= 0.5 ? '½' : '');
 
         card.innerHTML = `
             <div>
                 <div class="relative h-44 w-full overflow-hidden bg-gray-900">
-                    <img src="${shop.image}" alt="${shop.name}" class="w-full h-full object-cover">
+                    <img src="${escapeHtml(shop.image)}" alt="${escapeHtml(shop.name)}" class="w-full h-full object-cover">
                     <div class="absolute top-3 left-3 bg-black/75 text-amber-400 font-bold text-xs px-2.5 py-1 rounded-lg border border-amber-400/30">
                         ${stars} ${shop.rating.toFixed(1)}
                     </div>
                     <div class="absolute top-3 right-3 crisp-badge text-white font-bold text-xs px-2.5 py-1 rounded-lg">
                         🔥 กรอบ ${shop.crispness.toFixed(1)}/5
                     </div>
-                    ${shop.badge ? `<div class="absolute bottom-3 left-3 bg-orange-600/90 text-white font-semibold text-[10px] px-2 py-0.5 rounded">${shop.badge}</div>` : ''}
+                    ${isAdmin ? `
+                        <button onclick="openEditImageModal(${shop.id})" class="absolute bottom-3 right-3 bg-black/80 hover:bg-orange-500 text-white text-xs px-2.5 py-1.5 rounded-lg border border-gray-600 transition flex items-center gap-1 shadow-md" title="เปลี่ยนรูปภาพร้าน">
+                            <i class="fa-solid fa-camera"></i>
+                            <span>แก้รูป</span>
+                        </button>
+                    ` : ''}
+                    ${shop.badge ? `<div class="absolute bottom-3 left-3 bg-orange-600/90 text-white font-semibold text-[10px] px-2 py-0.5 rounded">${escapeHtml(shop.badge)}</div>` : ''}
                 </div>
                 <div class="p-4 space-y-3">
                     <div class="flex items-start justify-between">
                         <div>
-                            <h4 class="text-base font-bold text-white">${shop.name}</h4>
-                            <p class="text-xs text-orange-400 mt-0.5">ย่าน${shop.zone}</p>
+                            <h4 class="text-base font-bold text-white">${escapeHtml(shop.name)}</h4>
+                            <p class="text-xs text-orange-400 mt-0.5">ย่าน${escapeHtml(shop.zone)}</p>
                         </div>
                         ${isAdmin ? `
                             <button onclick="adminDeleteShop(${shop.id})" class="text-red-400 text-xs bg-red-950/50 p-1.5 rounded-lg border border-red-800">
@@ -54,19 +105,26 @@ function renderRestaurants(data: Restaurant[]): void {
                         ` : ''}
                     </div>
                     <div class="bg-[#1a1d26] p-2.5 rounded-xl border border-[#252936]">
-                        <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider block mb-1">เมนูเด็ดแนะนำ:</span>
-                        <p class="text-xs font-bold text-amber-400">${shop.menu}</p>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">เมนูแนะนำ:</span>
+                            ${isAdmin ? `
+                                <button onclick="openEditMenu(${shop.id})" class="text-amber-400 hover:text-amber-300 text-[10px]" title="แก้ไขเมนูแนะนำ">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                        <p class="text-xs font-bold text-amber-400">${escapeHtml(shop.menu)}</p>
                     </div>
-                    ${shop.reviews.length > 0 ? `
+                    ${shop.reviews && shop.reviews.length > 0 ? `
                         <div class="bg-[#1a1d26]/80 p-2.5 rounded-xl text-xs text-gray-300 border border-[#252936] italic">
-                            "${shop.reviews[0].comment}"
-                            <span class="block text-[10px] text-orange-400 font-normal not-italic mt-1 text-right">— ${shop.reviews[0].reviewer}</span>
+                            "${escapeHtml(shop.reviews[0].comment)}"
+                            <span class="block text-[10px] text-orange-400 font-normal not-italic mt-1 text-right">— ${escapeHtml(shop.reviews[0].reviewer)}</span>
                         </div>
                     ` : ''}
                 </div>
             </div>
             <div class="p-4 pt-0 mt-2 flex items-center space-x-2">
-                <button onclick="openReviewModal(${shop.id}, '${shop.name}')" class="flex-1 bg-gradient-to-r from-orange-500 to-amber-500 text-white py-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1">
+                <button onclick="openReviewModal(${shop.id})" class="flex-1 bg-gradient-to-r from-orange-500 to-amber-500 text-white py-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1">
                     <i class="fa-solid fa-pen"></i>
                     <span>เขียนรีวิว</span>
                 </button>
@@ -77,6 +135,140 @@ function renderRestaurants(data: Restaurant[]): void {
         `;
         grid.appendChild(card);
     });
+}
+
+function renderPendingShops(shops: PendingShop[]): void {
+    const section = document.getElementById('pendingSection');
+    const list = document.getElementById('pendingList');
+    const count = document.getElementById('pendingCount');
+
+    if (!section || !list) return;
+    if (!isAdmin) {
+        section.classList.add('hidden');
+        return;
+    }
+
+    section.classList.remove('hidden');
+    if (count) count.textContent = `${shops.length} รายการ`;
+    list.innerHTML = '';
+
+    if (shops.length === 0) {
+        list.innerHTML = '<p class="text-xs text-gray-500">ไม่มีคำขอรออนุมัติ</p>';
+        return;
+    }
+
+    shops.forEach(shop => {
+        const row = document.createElement('div');
+        row.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#1a1d26] border border-[#252936] rounded-xl p-3';
+        row.innerHTML = `
+            <div class="flex items-center gap-3">
+                <img src="${escapeHtml(shop.image)}" alt="${escapeHtml(shop.name)}" class="w-14 h-14 rounded-lg object-cover bg-gray-900">
+                <div>
+                    <p class="text-sm font-bold text-white">${escapeHtml(shop.name)}</p>
+                    <p class="text-[11px] text-orange-400">ย่าน${escapeHtml(shop.zone)} • ${escapeHtml(shop.menu)}</p>
+                    <p class="text-[11px] text-gray-500">${escapeHtml(shop.address)}</p>
+                    <p class="text-[10px] text-amber-400 mt-0.5">เสนอโดย: ${escapeHtml(shop.proposed_by || '-')}</p>
+                </div>
+            </div>
+            <div class="flex gap-2 shrink-0">
+                <button onclick="approveShop(${shop.id})" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+                    <i class="fa-solid fa-check mr-1"></i>อนุมัติ
+                </button>
+                <button onclick="rejectShop(${shop.id})" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+                    <i class="fa-solid fa-xmark mr-1"></i>ปฏิเสธ
+                </button>
+            </div>
+        `;
+        list.appendChild(row);
+    });
+}
+
+async function fetchPendingShops(): Promise<void> {
+    try {
+        const response = await apiFetch('/restaurants/pending');
+        if (response.status === 401) {
+            clearSession();
+            location.href = 'login.html';
+            return;
+        }
+        if (!response.ok) return;
+        const pending = await response.json() as PendingShop[];
+        renderPendingShops(pending);
+    } catch (error) {
+        console.error('Error fetching pending shops:', error);
+    }
+}
+
+function renderNotifications(data: { items: NotificationItem[]; unread: number }): void {
+    const badge = document.getElementById('notificationBadge');
+    const list = document.getElementById('notificationList');
+
+    if (badge) {
+        if (data.unread > 0) {
+            badge.textContent = data.unread > 9 ? '9+' : String(data.unread);
+            badge.classList.remove('hidden');
+        } else {
+            badge.classList.add('hidden');
+        }
+    }
+
+    if (!list) return;
+    list.innerHTML = '';
+
+    if (data.items.length === 0) {
+        list.innerHTML = '<p class="text-xs text-gray-500 text-center py-4">ไม่มีการแจ้งเตือน</p>';
+        return;
+    }
+
+    data.items.forEach(item => {
+        const row = document.createElement('div');
+        row.className = `p-2.5 rounded-xl border ${item.is_read ? 'bg-[#151821] border-[#232734] opacity-60' : 'bg-[#1a1d26] border-[#2c3140]'}`;
+        row.innerHTML = `
+            <div class="flex gap-2">
+                <i class="fa-solid ${item.type === 'rating_low' ? 'fa-triangle-exclamation text-red-400' : 'fa-store text-amber-400'} mt-0.5 text-xs"></i>
+                <div>
+                    <p class="text-[11px] text-gray-200 leading-snug">${escapeHtml(item.message)}</p>
+                    <p class="text-[10px] text-gray-500 mt-1">${new Date(item.created_at).toLocaleString('th-TH')}</p>
+                </div>
+            </div>
+        `;
+        list.appendChild(row);
+    });
+}
+
+async function fetchNotifications(): Promise<void> {
+    if (!isAdmin) return;
+
+    try {
+        const response = await apiFetch('/notifications');
+        if (response.status === 401) {
+            clearSession();
+            location.href = 'login.html';
+            return;
+        }
+        if (!response.ok) return;
+        const data = await response.json() as { items: NotificationItem[]; unread: number };
+        renderNotifications(data);
+    } catch (error) {
+        console.error('Error fetching notifications:', error);
+    }
+}
+
+export function toggleNotifications(): void {
+    const panel = document.getElementById('notificationPanel');
+    if (!panel) return;
+
+    if (panel.classList.contains('hidden')) {
+        panel.classList.remove('hidden');
+        void fetchNotifications();
+    } else {
+        panel.classList.add('hidden');
+    }
+}
+
+export async function markNotificationsRead(): Promise<void> {
+    await apiFetch('/notifications/read-all', { method: 'POST' });
+    await fetchNotifications();
 }
 
 export function syncSearch(value: string): void {
@@ -158,95 +350,254 @@ export function scrollToGrid(): void {
 }
 
 export function openQuickReview(): void {
-    if (restaurants.length > 0) {
-        openReviewModal(restaurants[0].id, restaurants[0].name);
+    const shop = restaurants.find(r => !r.isClosed);
+    if (shop) {
+        openReviewModal(shop.id);
     }
 }
 
-export function openReviewModal(shopId: number, shopName: string): void {
+export function openReviewModal(shopId: number): void {
     const reviewShopIdInput = document.getElementById('reviewShopId') as HTMLInputElement | null;
     const reviewShopTitle = document.getElementById('reviewShopTitle') as HTMLParagraphElement | null;
+    const shop = restaurants.find(r => r.id === shopId);
 
     if (reviewShopIdInput) reviewShopIdInput.value = shopId.toString();
-    if (reviewShopTitle) reviewShopTitle.innerText = `ร้าน: ${shopName}`;
+    if (reviewShopTitle) reviewShopTitle.innerText = `ร้าน: ${shop?.name ?? '-'}`;
 
     openModal('addReviewModal');
 }
 
-export function submitReview(e: Event): void {
+export async function submitReview(e: Event): Promise<void> {
     e.preventDefault();
     const shopIdInput = document.getElementById('reviewShopId') as HTMLInputElement | null;
-    const nameInput = document.getElementById('reviewerName') as HTMLInputElement | null;
     const ratingSelect = document.getElementById('reviewRating') as HTMLSelectElement | null;
     const crispSelect = document.getElementById('reviewCrisp') as HTMLSelectElement | null;
     const commentInput = document.getElementById('reviewComment') as HTMLTextAreaElement | null;
 
-    if (!shopIdInput || !nameInput || !ratingSelect || !crispSelect || !commentInput) return;
+    if (!shopIdInput || !ratingSelect || !crispSelect || !commentInput) return;
 
-    const shopId = parseInt(shopIdInput.value);
-    const targetShop = restaurants.find(r => r.id === shopId);
+    const payload = {
+        restaurant_id: parseInt(shopIdInput.value),
+        rating: parseFloat(ratingSelect.value),
+        crisp: parseFloat(crispSelect.value),
+        comment: commentInput.value
+    };
 
-    if (targetShop) {
-        const newReview: Review = {
-            reviewer: nameInput.value,
-            rating: parseFloat(ratingSelect.value),
-            crisp: parseFloat(crispSelect.value),
-            comment: commentInput.value
-        };
+    const res = await apiFetch('/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
 
-        targetShop.reviews.unshift(newReview);
-        alert(`[201 Created] เพิ่มรีวิวของคุณเข้าสู่ฐานข้อมูลร้าน ${targetShop.name} สำเร็จ!`);
+    if (res.ok) {
+        alert('[201 Created] บันทึกรีวิวลงฐานข้อมูล PostgreSQL สำเร็จ!');
         closeModal('addReviewModal');
-        filterRestaurants();
+        commentInput.value = '';
+        await fetchRestaurants();
+    } else {
+        const error = await res.json().catch(() => null);
+        alert(error?.error || 'บันทึกรีวิวไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
     }
 }
 
-export function submitNewShop(e: Event): void {
+export async function submitNewShop(e: Event): Promise<void> {
     e.preventDefault();
     const nameInput = document.getElementById('newShopName') as HTMLInputElement | null;
     const zoneInput = document.getElementById('newShopZone') as HTMLInputElement | null;
     const menuInput = document.getElementById('newShopMenu') as HTMLInputElement | null;
     const addressInput = document.getElementById('newShopAddress') as HTMLInputElement | null;
+    const ratingInput = document.getElementById('newShopRating') as HTMLInputElement | null;
+    const fileInput = document.getElementById('newShopImageFile') as HTMLInputElement | null;
 
     if (!nameInput || !zoneInput || !menuInput || !addressInput) return;
 
-    const newShop: Restaurant = {
-        id: restaurants.length + 1,
-        name: nameInput.value,
-        zone: zoneInput.value,
-        address: addressInput.value,
-        rating: 4.0,
-        crispness: 4.5,
-        menu: menuInput.value,
-        image: "https://images.unsplash.com/photo-1544025162-d76694265947?q=80&w=600&auto=format&fit=crop",
-        badge: "ร้านแจ้งเพิ่มใหม่",
-        isClosed: false,
-        reviews: [{ reviewer: "สมาชิกส่งข้อมูล", rating: 4.0, crisp: 4.5, comment: "แจ้งเพิ่มร้านใหม่เข้าสู่ฐานข้อมูล" }]
-    };
+    const formData = new FormData();
+    formData.append('name', nameInput.value);
+    formData.append('zone', zoneInput.value);
+    formData.append('menu', menuInput.value);
+    formData.append('address', addressInput.value);
+    formData.append('rating', ratingInput?.value || '4.0');
+    if (fileInput?.files && fileInput.files[0]) {
+        formData.append('imageFile', fileInput.files[0]);
+    }
 
-    restaurants.unshift(newShop);
-    alert(`[201 Created] ส่งข้อมูลร้าน "${nameInput.value}" เรียบร้อยแล้ว!`);
-    closeModal('addShopModal');
-    resetFilters();
-}
+    const res = await apiFetch('/restaurants', {
+        method: 'POST',
+        body: formData
+    });
 
-export function toggleAdminMode(): void {
-    isAdmin = !isAdmin;
-    alert(isAdmin ? "เปิดใช้งานโหมดผู้ดูแลระบบ (Admin Mode)" : "กลับสู่โหมดผู้ใช้ทั่วไป");
-    filterRestaurants();
-}
-
-export function adminDeleteShop(id: number): void {
-    if (confirm("คุณต้องการลบร้านนี้ออกใช่หรือไม่?")) {
-        const shop = restaurants.find(r => r.id === id);
-        if (shop) {
-            shop.isClosed = true;
-            filterRestaurants();
-        }
+    if (res.ok) {
+        alert(isAdmin
+            ? `เพิ่มร้าน "${nameInput.value}" เรียบร้อยแล้ว!`
+            : `ส่งคำขอเพิ่มร้าน "${nameInput.value}" แล้ว รอการอนุมัติจากแอดมิน`);
+        closeModal('addShopModal');
+        await fetchRestaurants();
+        if (isAdmin) await fetchPendingShops();
+    } else {
+        const error = await res.json().catch(() => null);
+        alert(error?.error || 'เพิ่มร้านค้าไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
     }
 }
 
-// Global scope bindings for inline HTML event attributes
+export function openEditImageModal(shopId: number): void {
+    const idInput = document.getElementById('editImageShopId') as HTMLInputElement | null;
+    const titleEl = document.getElementById('editImageShopTitle') as HTMLParagraphElement | null;
+    const fileInput = document.getElementById('editShopImageFile') as HTMLInputElement | null;
+    const shop = restaurants.find(r => r.id === shopId);
+
+    if (idInput) idInput.value = shopId.toString();
+    if (titleEl) titleEl.innerText = `ร้าน: ${shop?.name ?? '-'}`;
+    if (fileInput) fileInput.value = '';
+
+    openModal('editImageModal');
+}
+
+export async function submitEditImage(e: Event): Promise<void> {
+    e.preventDefault();
+    const idInput = document.getElementById('editImageShopId') as HTMLInputElement | null;
+    const fileInput = document.getElementById('editShopImageFile') as HTMLInputElement | null;
+
+    if (!idInput) return;
+
+    if (!fileInput?.files || !fileInput.files[0]) {
+        alert('กรุณาเลือกไฟล์รูปภาพก่อนบันทึก');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('imageFile', fileInput.files[0]);
+
+    const res = await apiFetch(`/restaurants/${idInput.value}/image`, {
+        method: 'PUT',
+        body: formData
+    });
+
+    if (res.ok) {
+        alert('อัปเดตรูปภาพร้านค้าลงฐานข้อมูลเรียบร้อยแล้ว!');
+        closeModal('editImageModal');
+        await fetchRestaurants();
+    } else {
+        const error = await res.json().catch(() => null);
+        alert(error?.error || 'อัปโหลดรูปภาพไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+    }
+}
+
+export function openEditMenu(shopId: number): void {
+    const shop = restaurants.find(r => r.id === shopId);
+    if (!shop) return;
+
+    const idInput = document.getElementById('editMenuShopId') as HTMLInputElement | null;
+    const titleEl = document.getElementById('editMenuShopTitle') as HTMLParagraphElement | null;
+    const menuInput = document.getElementById('editMenuInput') as HTMLInputElement | null;
+
+    if (idInput) idInput.value = shopId.toString();
+    if (titleEl) titleEl.innerText = `ร้าน: ${shop.name}`;
+    if (menuInput) menuInput.value = shop.menu;
+
+    openModal('editMenuModal');
+}
+
+export async function submitEditMenu(e: Event): Promise<void> {
+    e.preventDefault();
+
+    const idInput = document.getElementById('editMenuShopId') as HTMLInputElement | null;
+    const menuInput = document.getElementById('editMenuInput') as HTMLInputElement | null;
+    if (!idInput || !menuInput) return;
+
+    const id = Number(idInput.value);
+    const menu = menuInput.value.trim();
+    if (!Number.isInteger(id) || !menu) {
+        alert('กรุณากรอกเมนูแนะนำ');
+        return;
+    }
+
+    const res = await apiFetch(`/restaurants/${id}/menu`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ menu })
+    });
+
+    if (res.ok) {
+        closeModal('editMenuModal');
+        await fetchRestaurants();
+    } else {
+        const error = await res.json().catch(() => null);
+        alert(error?.error || 'บันทึกเมนูแนะนำไม่สำเร็จ');
+    }
+}
+
+export async function adminDeleteShop(id: number): Promise<void> {
+    if (!confirm('คุณต้องการลบร้านนี้ออกจากหน้าเว็บใช่หรือไม่?')) return;
+
+    const res = await apiFetch(`/restaurants/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+        await fetchRestaurants();
+        return;
+    }
+
+    const error = await res.json().catch(() => null);
+    alert(error?.error || 'ลบร้านไม่สำเร็จ');
+}
+
+export async function approveShop(id: number): Promise<void> {
+    const res = await apiFetch(`/restaurants/${id}/approve`, { method: 'POST' });
+    if (!res.ok) {
+        const error = await res.json().catch(() => null);
+        alert(error?.error || 'อนุมัติไม่สำเร็จ');
+        return;
+    }
+    await Promise.all([fetchRestaurants(), fetchPendingShops(), fetchNotifications()]);
+}
+
+export async function rejectShop(id: number): Promise<void> {
+    if (!confirm('ต้องการปฏิเสธคำขอเพิ่มร้านนี้ใช่หรือไม่?')) return;
+
+    const res = await apiFetch(`/restaurants/${id}/reject`, { method: 'POST' });
+    if (!res.ok) {
+        const error = await res.json().catch(() => null);
+        alert(error?.error || 'ปฏิเสธไม่สำเร็จ');
+        return;
+    }
+    await Promise.all([fetchPendingShops(), fetchNotifications()]);
+}
+
+export function logoutUser(): void {
+    void logout();
+}
+
+function updateUserUI(user: AuthUser): void {
+    const nameEl = document.getElementById('profileName');
+    if (nameEl) nameEl.textContent = user.username;
+
+    const roleEl = document.getElementById('profileRole');
+    if (roleEl) roleEl.textContent = user.role === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : 'สมาชิกทั่วไป';
+
+    const avatarEl = document.getElementById('profileAvatar');
+    if (avatarEl) avatarEl.textContent = user.username.slice(0, 2).toUpperCase();
+
+    const headerName = document.getElementById('headerUsername');
+    if (headerName) {
+        headerName.textContent = user.username;
+        headerName.classList.remove('hidden');
+    }
+
+    const reviewerDisplay = document.getElementById('reviewerDisplay');
+    if (reviewerDisplay) reviewerDisplay.textContent = user.username;
+
+    const addShopNote = document.getElementById('addShopNote');
+    if (addShopNote) {
+        addShopNote.textContent = isAdmin
+            ? 'เพิ่มร้านได้ทันที ไม่ต้องรออนุมัติ'
+            : 'ร้านที่เสนอจะต้องรอการอนุมัติจากแอดมินก่อนแสดงบนหน้าเว็บ';
+    }
+
+    const notificationBtn = document.getElementById('notificationBtn');
+    if (notificationBtn) {
+        notificationBtn.classList.toggle('hidden', !isAdmin);
+        notificationBtn.classList.toggle('flex', isAdmin);
+    }
+}
+
 declare global {
     interface Window {
         syncSearch: typeof syncSearch;
@@ -261,8 +612,16 @@ declare global {
         openReviewModal: typeof openReviewModal;
         submitReview: typeof submitReview;
         submitNewShop: typeof submitNewShop;
-        toggleAdminMode: typeof toggleAdminMode;
+        openEditImageModal: typeof openEditImageModal;
+        submitEditImage: typeof submitEditImage;
+        openEditMenu: typeof openEditMenu;
+        submitEditMenu: typeof submitEditMenu;
         adminDeleteShop: typeof adminDeleteShop;
+        approveShop: typeof approveShop;
+        rejectShop: typeof rejectShop;
+        logoutUser: typeof logoutUser;
+        toggleNotifications: typeof toggleNotifications;
+        markNotificationsRead: typeof markNotificationsRead;
     }
 }
 
@@ -278,9 +637,37 @@ window.openQuickReview = openQuickReview;
 window.openReviewModal = openReviewModal;
 window.submitReview = submitReview;
 window.submitNewShop = submitNewShop;
-window.toggleAdminMode = toggleAdminMode;
+window.openEditImageModal = openEditImageModal;
+window.submitEditImage = submitEditImage;
+window.openEditMenu = openEditMenu;
+window.submitEditMenu = submitEditMenu;
 window.adminDeleteShop = adminDeleteShop;
+window.approveShop = approveShop;
+window.rejectShop = rejectShop;
+window.logoutUser = logoutUser;
+window.toggleNotifications = toggleNotifications;
+window.markNotificationsRead = markNotificationsRead;
 
-window.addEventListener('DOMContentLoaded', () => {
-    renderRestaurants(restaurants);
+window.addEventListener('DOMContentLoaded', async () => {
+    const user = await requireSession();
+    if (!user) return;
+
+    isAdmin = user.role === 'admin';
+    updateUserUI(user);
+
+    await fetchRestaurants();
+    if (isAdmin) {
+        await Promise.all([fetchPendingShops(), fetchNotifications()]);
+        window.setInterval(() => {
+            void fetchPendingShops();
+            void fetchNotifications();
+        }, 30000);
+    }
+});
+
+document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
+    if (!target.closest('#notificationPanel') && !target.closest('#notificationBtn')) {
+        document.getElementById('notificationPanel')?.classList.add('hidden');
+    }
 });

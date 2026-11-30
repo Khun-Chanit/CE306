@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MHUKROP TACKERS - Project Presentation</title>
+<style>
+    :root {
+        --bg: #0b0c10;
+        --panel: #141720;
+        --panel-2: #1a1e29;
+        --border: #2a3040;
+        --text: #f1f3f7;
+        --muted: #9aa3b5;
+        --orange: #f97316;
+        --amber: #fbbf24;
+        --green: #34d399;
+        --red: #f87171;
+        --blue: #60a5fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", "Leelawadee UI", "Tahoma", sans-serif;
+    }
+
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background:
+            radial-gradient(ellipse 60% 50% at 85% 10%, rgba(249, 115, 22, 0.14), transparent 60%),
+            radial-gradient(ellipse 50% 40% at 10% 90%, rgba(251, 191, 36, 0.08), transparent 60%);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .deck {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+    }
+
+    .slide {
+        position: absolute;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        padding: clamp(2rem, 4.5vw, 5rem);
+        opacity: 0;
+        transition: opacity 0.25s ease;
+    }
+
+    .slide.active {
+        display: flex;
+        opacity: 1;
+    }
+
+    .slide::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+        background-size: 44px 44px;
+        mask-image: radial-gradient(ellipse at center, black 20%, transparent 75%);
+        pointer-events: none;
+        z-index: -1;
+    }
+
+    .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        width: fit-content;
+        padding: 0.45rem 0.85rem;
+        border: 1px solid rgba(249, 115, 22, 0.35);
+        border-radius: 999px;
+        background: rgba(249, 115, 22, 0.08);
+        color: var(--amber);
+        font-size: clamp(0.62rem, 0.75vw, 0.78rem);
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--orange);
+        box-shadow: 0 0 12px var(--orange);
+    }
+
+    h1 {
+        font-size: clamp(2.5rem, 5.8vw, 5.4rem);
+        line-height: 1.02;
+        letter-spacing: -0.035em;
+        font-weight: 900;
+    }
+
+    h2 {
+        font-size: clamp(1.5rem, 2.7vw, 2.6rem);
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        font-weight: 800;
+    }
+
+    h3 {
+        font-size: clamp(0.9rem, 1.15vw, 1.1rem);
+        font-weight: 700;
+        line-height: 1.35;
+    }
+
+    p, li, td, th {
+        font-size: clamp(0.75rem, 1vw, 1rem);
+        line-height: 1.6;
+        color: var(--muted);
+    }
+
+    .accent { color: var(--orange); }
+    .amber { color: var(--amber); }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .blue { color: var(--blue); }
+    .white { color: var(--text); }
+
+    .slide-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1.5rem;
+        margin-bottom: clamp(1.3rem, 2.4vw, 2.4rem);
+    }
+
+    .slide-head .titles { display: flex; flex-direction: column; gap: 0.6rem; }
+
+    .slide-num {
+        font-size: clamp(2.2rem, 4.6vw, 4.4rem);
+        font-weight: 900;
+        line-height: 1;
+        color: transparent;
+        -webkit-text-stroke: 1px rgba(255, 255, 255, 0.16);
+        letter-spacing: -0.05em;
+        flex-shrink: 0;
+    }
+
+    .grid { display: grid; gap: clamp(0.65rem, 1.1vw, 1.1rem); }
+    .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .card {
+        background: linear-gradient(160deg, rgba(26, 30, 41, 0.92), rgba(18, 21, 29, 0.92));
+        border: 1px solid var(--border);
+        border-radius: clamp(0.8rem, 1.2vw, 1.15rem);
+        padding: clamp(0.85rem, 1.5vw, 1.5rem);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, rgba(249, 115, 22, 0.55), transparent);
+        opacity: 0.7;
+    }
+
+    .card p { margin-top: 0.35rem; }
+    .card h3 { color: var(--text); }
+
+    .tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.28rem 0.6rem;
+        border-radius: 0.45rem;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--muted);
+        font-size: clamp(0.6rem, 0.72vw, 0.72rem);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .tag.orange { border-color: rgba(249, 115, 22, 0.35); color: var(--amber); background: rgba(249, 115, 22, 0.08); }
+    .tag.green { border-color: rgba(52, 211, 153, 0.3); color: var(--green); background: rgba(52, 211, 153, 0.07); }
+    .tag.red { border-color: rgba(248, 113, 113, 0.3); color: var(--red); background: rgba(248, 113, 113, 0.07); }
+    .tag.blue { border-color: rgba(96, 165, 250, 0.3); color: var(--blue); background: rgba(96, 165, 250, 0.07); }
+
+    .num-badge {
+        width: clamp(1.7rem, 2.3vw, 2.2rem);
+        height: clamp(1.7rem, 2.3vw, 2.2rem);
+        border-radius: 0.6rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(145deg, var(--orange), #c2410c);
+        color: #fff;
+        font-weight: 800;
+        font-size: clamp(0.75rem, 0.9vw, 0.9rem);
+        flex-shrink: 0;
+        box-shadow: 0 6px 18px rgba(249, 115, 22, 0.25);
+    }
+
+    .icon-badge {
+        width: clamp(2.1rem, 2.9vw, 2.8rem);
+        height: clamp(2.1rem, 2.9vw, 2.8rem);
+        border-radius: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: clamp(0.65rem, 0.85vw, 0.85rem);
+        letter-spacing: 0.02em;
+        flex-shrink: 0;
+    }
+
+    .icon-badge.orange { background: rgba(249, 115, 22, 0.13); color: var(--amber); border: 1px solid rgba(249, 115, 22, 0.28); }
+    .icon-badge.green { background: rgba(52, 211, 153, 0.1); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.25); }
+    .icon-badge.blue { background: rgba(96, 165, 250, 0.1); color: var(--blue); border: 1px solid rgba(96, 165, 250, 0.25); }
+    .icon-badge.red { background: rgba(248, 113, 113, 0.1); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.25); }
+
+    .list { display: flex; flex-direction: column; gap: 0.55rem; }
+    .list-item { display: flex; gap: 0.7rem; align-items: flex-start; }
+    .list-item .dot {
+        width: 0.38rem;
+        height: 0.38rem;
+        border-radius: 50%;
+        background: var(--orange);
+        margin-top: 0.52rem;
+        flex-shrink: 0;
+    }
+    .list-item p { color: var(--muted); }
+    .list-item strong { color: var(--text); font-weight: 700; }
+
+    /* Title slide */
+    .title-slide { justify-content: center; }
+    .brand-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.4rem; }
+    .brand-mark {
+        width: clamp(3rem, 5vw, 4.6rem);
+        height: clamp(3rem, 5vw, 4.6rem);
+        border-radius: 1.15rem;
+        background: linear-gradient(145deg, var(--orange), #b45309);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: clamp(1.1rem, 1.8vw, 1.7rem);
+        color: #fff;
+        box-shadow: 0 14px 40px rgba(249, 115, 22, 0.28);
+        letter-spacing: -0.05em;
+    }
+    .brand-text { display: flex; flex-direction: column; gap: 0.15rem; }
+    .brand-text .top { font-size: clamp(0.68rem, 0.85vw, 0.85rem); color: var(--muted); letter-spacing: 0.16em; font-weight: 700; }
+    .brand-text .name { font-size: clamp(1rem, 1.35vw, 1.3rem); color: var(--text); font-weight: 800; }
+
+    .title-slide h1 .thin { color: var(--muted); font-weight: 300; }
+    .subtitle {
+        margin-top: 1.1rem;
+        max-width: 46rem;
+        font-size: clamp(0.9rem, 1.25vw, 1.2rem);
+        color: var(--muted);
+        line-height: 1.65;
+    }
+    .subtitle strong { color: var(--amber); font-weight: 700; }
+
+    .title-footer {
+        margin-top: clamp(1.5rem, 3vw, 2.8rem);
+        display: flex;
+        gap: clamp(1rem, 2.5vw, 2.5rem);
+        align-items: flex-end;
+        flex-wrap: wrap;
+    }
+    .member-box {
+        min-width: min(100%, 24rem);
+        padding: 1rem 1.2rem;
+        border: 1px solid var(--border);
+        border-radius: 0.9rem;
+        background: rgba(20, 23, 32, 0.75);
+    }
+    .member-box .label { font-size: 0.68rem; letter-spacing: 0.14em; color: var(--orange); font-weight: 800; text-transform: uppercase; margin-bottom: 0.55rem; }
+    .member-line { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.38rem; }
+    .member-line .no { color: var(--muted); font-size: 0.72rem; width: 1rem; }
+    .member-line .blank { flex: 1; border-bottom: 1px dashed rgba(255, 255, 255, 0.2); height: 1.05rem; }
+
+    .meta-box { display: flex; flex-direction: column; gap: 0.45rem; }
+    .meta-row { display: flex; gap: 0.6rem; align-items: baseline; font-size: clamp(0.72rem, 0.9vw, 0.88rem); color: var(--muted); }
+    .meta-row span:first-child { color: var(--text); font-weight: 700; min-width: 5.5rem; }
+
+    /* Architecture diagram */
+    .arch {
+        display: grid;
+        grid-template-columns: 1fr auto 1.25fr auto 1fr;
+        gap: clamp(0.5rem, 1.2vw, 1rem);
+        align-items: stretch;
+    }
+    .arch-box {
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        background: rgba(20, 23, 32, 0.9);
+        padding: clamp(0.9rem, 1.5vw, 1.4rem);
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        min-height: 12rem;
+    }
+    .arch-box h3 { display: flex; align-items: center; gap: 0.6rem; }
+    .arch-box .stack { display: flex; flex-direction: column; gap: 0.4rem; }
+    .arch-box .stack span {
+        font-size: clamp(0.65rem, 0.8vw, 0.8rem);
+        color: var(--muted);
+        padding: 0.38rem 0.55rem;
+        border-radius: 0.45rem;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .arch-arrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--orange);
+        font-size: clamp(1.1rem, 1.8vw, 1.8rem);
+        font-weight: 900;
+        padding: 0 0.2rem;
+    }
+    .arch-caption {
+        margin-top: 0.9rem;
+        font-size: clamp(0.65rem, 0.8vw, 0.8rem);
+        color: var(--muted);
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    /* Schema */
+    .schema { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; align-items: start; }
+    .table-card { padding: 0.8rem 0.85rem; }
+    .table-card h3 { font-size: clamp(0.72rem, 0.9vw, 0.9rem); color: var(--amber); margin-bottom: 0.45rem; }
+    .table-card ul { list-style: none; display: flex; flex-direction: column; gap: 0.22rem; }
+    .table-card li { font-size: clamp(0.6rem, 0.72vw, 0.72rem); color: var(--muted); font-family: Consolas, "Courier New", monospace; }
+    .table-card li strong { color: var(--text); font-weight: 600; }
+    .relation-note {
+        margin-top: 0.85rem;
+        font-size: clamp(0.65rem, 0.8vw, 0.8rem);
+        color: var(--muted);
+    }
+
+    /* Roles */
+    .role-card { display: flex; flex-direction: column; gap: 0.8rem; }
+    .role-head { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; }
+    .role-card.user { border-color: rgba(96, 165, 250, 0.28); }
+    .role-card.admin { border-color: rgba(249, 115, 22, 0.32); }
+    .role-card.user::before { background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.7), transparent); }
+    .role-card.admin::before { background: linear-gradient(90deg, transparent, rgba(249, 115, 22, 0.8), transparent); }
+
+    /* Flow */
+    .flow { display: flex; align-items: stretch; gap: 0.5rem; flex-wrap: wrap; }
+    .flow-step {
+        flex: 1 1 0;
+        min-width: 7.5rem;
+        border: 1px solid var(--border);
+        border-radius: 0.85rem;
+        padding: 0.8rem 0.85rem;
+        background: rgba(20, 23, 32, 0.85);
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+    .flow-step .step-no { font-size: 0.62rem; color: var(--orange); font-weight: 800; letter-spacing: 0.1em; }
+    .flow-step h3 { font-size: clamp(0.72rem, 0.85vw, 0.85rem); }
+    .flow-step p { font-size: clamp(0.62rem, 0.75vw, 0.75rem); }
+    .flow-arrow { display: flex; align-items: center; color: var(--muted); font-size: 1rem; }
+
+    /* Timeline */
+    .timeline { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.55rem; position: relative; }
+    .timeline::before {
+        content: "";
+        position: absolute;
+        top: 1.05rem;
+        left: 0.5rem;
+        right: 0.5rem;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(249, 115, 22, 0.5), rgba(255, 255, 255, 0.08));
+    }
+    .timeline-item { position: relative; display: flex; flex-direction: column; gap: 0.55rem; }
+    .timeline-dot {
+        width: 2.1rem;
+        height: 2.1rem;
+        border-radius: 50%;
+        background: #161a23;
+        border: 1px solid rgba(249, 115, 22, 0.45);
+        color: var(--amber);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 0.72rem;
+        position: relative;
+        z-index: 1;
+    }
+    .timeline-item h3 { font-size: clamp(0.66rem, 0.8vw, 0.8rem); }
+    .timeline-item p { font-size: clamp(0.58rem, 0.7vw, 0.7rem); }
+
+    /* Features */
+    .feature-card { display: flex; gap: 0.7rem; align-items: flex-start; }
+    .feature-card h3 { font-size: clamp(0.72rem, 0.9vw, 0.9rem); }
+    .feature-card p { font-size: clamp(0.62rem, 0.76vw, 0.76rem); margin-top: 0.2rem; }
+
+    /* Demo */
+    .demo-wrap { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 1rem; }
+    .demo-steps { display: flex; flex-direction: column; gap: 0.55rem; }
+    .demo-step { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.65rem 0.75rem; border: 1px solid var(--border); border-radius: 0.7rem; background: rgba(20, 23, 32, 0.72); }
+    .demo-step .num-badge { width: 1.55rem; height: 1.55rem; border-radius: 0.5rem; font-size: 0.68rem; }
+    .demo-step h3 { font-size: clamp(0.68rem, 0.82vw, 0.82rem); }
+    .demo-step p { font-size: clamp(0.6rem, 0.72vw, 0.72rem); margin-top: 0.12rem; }
+
+    .browser-mock {
+        border: 1px solid var(--border);
+        border-radius: 0.9rem;
+        overflow: hidden;
+        background: #10131a;
+        display: flex;
+        flex-direction: column;
+        min-height: 16rem;
+    }
+    .browser-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.55rem 0.7rem;
+        background: #171b24;
+        border-bottom: 1px solid var(--border);
+    }
+    .browser-dot { width: 0.42rem; height: 0.42rem; border-radius: 50%; background: #3a4150; }
+    .browser-url {
+        flex: 1;
+        margin-left: 0.4rem;
+        font-size: 0.58rem;
+        color: var(--muted);
+        background: #0d1016;
+        border: 1px solid var(--border);
+        border-radius: 0.35rem;
+        padding: 0.22rem 0.45rem;
+        font-family: Consolas, monospace;
+    }
+    .browser-body { padding: 0.75rem; display: flex; flex-direction: column; gap: 0.55rem; flex: 1; }
+    .mock-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .mock-logo { font-size: 0.68rem; font-weight: 900; letter-spacing: 0.02em; }
+    .mock-pill { font-size: 0.52rem; color: var(--amber); border: 1px solid rgba(249, 115, 22, 0.3); background: rgba(249, 115, 22, 0.08); padding: 0.2rem 0.4rem; border-radius: 999px; }
+    .mock-hero { border: 1px solid var(--border); border-radius: 0.55rem; padding: 0.65rem; background: linear-gradient(145deg, rgba(249, 115, 22, 0.12), rgba(20, 23, 32, 0.5)); }
+    .mock-hero .line { height: 0.34rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); margin-bottom: 0.32rem; }
+    .mock-hero .line.w60 { width: 60%; }
+    .mock-hero .line.w40 { width: 40%; height: 0.24rem; background: rgba(255, 255, 255, 0.07); }
+    .mock-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+    .mock-card { border: 1px solid var(--border); border-radius: 0.45rem; overflow: hidden; background: #141821; }
+    .mock-img { height: 2.3rem; background: linear-gradient(145deg, #2a1c12, #1a1e29); }
+    .mock-body { padding: 0.35rem; display: flex; flex-direction: column; gap: 0.2rem; }
+    .mock-body .line { height: 0.22rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); }
+    .mock-body .line.short { width: 55%; background: rgba(251, 191, 36, 0.35); }
+    .mock-note { margin-top: auto; font-size: 0.55rem; color: var(--muted); text-align: center; }
+
+    /* Results */
+    .metric { display: flex; flex-direction: column; gap: 0.2rem; }
+    .metric .value { font-size: clamp(1.4rem, 2.4vw, 2.2rem); font-weight: 900; line-height: 1; }
+    .metric .label { font-size: clamp(0.6rem, 0.75vw, 0.75rem); color: var(--muted); }
+
+    /* Closing */
+    .closing { align-items: center; text-align: center; justify-content: center; }
+    .closing h1 { font-size: clamp(2.4rem, 5.5vw, 5rem); }
+    .closing p { max-width: 36rem; margin-top: 1rem; }
+    .closing .line-accent { width: 5rem; height: 3px; border-radius: 999px; background: linear-gradient(90deg, var(--orange), var(--amber)); margin: 1.3rem auto; }
+
+    /* Chrome */
+    .chrome {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.7rem clamp(1rem, 2.5vw, 2.5rem);
+        pointer-events: none;
+    }
+    .progress-track {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.05);
+        z-index: 30;
+    }
+    .progress-bar {
+        height: 100%;
+        width: 0;
+        background: linear-gradient(90deg, var(--orange), var(--amber));
+        transition: width 0.25s ease;
+    }
+    .chrome-left { display: flex; align-items: center; gap: 0.6rem; pointer-events: auto; }
+    .deck-name { font-size: 0.62rem; letter-spacing: 0.16em; color: var(--muted); font-weight: 700; }
+    .counter { font-size: 0.7rem; color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .nav-buttons { display: flex; gap: 0.4rem; pointer-events: auto; }
+    .nav-btn {
+        width: 2.1rem;
+        height: 2.1rem;
+        border-radius: 0.55rem;
+        border: 1px solid var(--border);
+        background: rgba(20, 23, 32, 0.9);
+        color: var(--text);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .nav-btn:hover { border-color: var(--orange); color: var(--amber); }
+    .hint {
+        position: fixed;
+        right: clamp(1rem, 2.5vw, 2.5rem);
+        top: 1rem;
+        z-index: 20;
+        font-size: 0.6rem;
+        color: rgba(154, 163, 181, 0.55);
+        letter-spacing: 0.06em;
+    }
+
+    @media (max-width: 900px) {
+        html, body { overflow: auto; }
+        .slide { position: relative; min-height: 100vh; padding: 1.5rem 1.2rem 4.5rem; }
+        .slide.active { display: flex; }
+        .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid.g3 { grid-template-columns: 1fr; }
+        .schema { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .arch { grid-template-columns: 1fr; }
+        .arch-arrow { transform: rotate(90deg); padding: 0.1rem 0; }
+        .timeline { grid-template-columns: 1fr 1fr; }
+        .timeline::before { display: none; }
+        .demo-wrap { grid-template-columns: 1fr; }
+        .flow { flex-direction: column; }
+        .flow-arrow { transform: rotate(90deg); justify-content: center; }
+        .chrome { background: rgba(11, 12, 16, 0.92); }
+        .hint { display: none; }
+    }
+
+    @media print {
+        html, body { overflow: visible; background: #0b0c10; }
+        .slide {
+            position: relative;
+            display: flex !important;
+            opacity: 1 !important;
+            width: 13.333in;
+            height: 7.5in;
+            page-break-after: always;
+            break-after: page;
+        }
+        .chrome, .hint, .progress-track { display: none !important; }
+        @page { size: 13.333in 7.5in; margin: 0; }
+    }
+</style>
+</head>
+<body>
+<div class="deck">
+
+    <!-- 1. Title -->
+    <section class="slide title-slide active">
+        <div class="brand-row">
+            <div class="brand-mark">MT</div>
+            <div class="brand-text">
+                <span class="top">CE306 PROJECT PRESENTATION</span>
+                <span class="name">Web Application Development</span>
+            </div>
+        </div>
+
+        <span class="eyebrow">ศูนย์รวมคนรักหมูกรอบ</span>
+        <h1 style="margin-top: 1rem;">MHUKROP <span class="accent">TACKERS</span></h1>
+        <p class="subtitle">
+            เว็บแอปพลิเคชันสำหรับรวบรวม ค้นหา และรีวิวร้านหมูกรอบ
+            พร้อมระบบสมาชิก สิทธิ์ผู้ดูแลระบบ และการอนุมัติข้อมูลจากผู้ใช้
+        </p>
+
+        <div class="title-footer">
+            <div class="member-box">
+                <div class="label">รายชื่อสมาชิก</div>
+                <div class="member-line">
+                    <span class="no">1.</span>
+                    <span class="white" style="font-size: 0.82rem; font-weight: 600;">ชนิตชัย เอี่ยมสม</span>
+                    <span class="tag orange" style="margin-left: auto; font-size: 0.65rem;">68111267</span>
+                </div>
+            </div>
+            <div class="meta-box">
+                <div class="meta-row"><span>รายวิชา</span><span>CE306</span></div>
+                <div class="meta-row"><span>อาจารย์</span><span>หทัยรัตน์ เจนวิทยา</span></div>
+                <div class="meta-row"><span>ภาคเรียน</span><span>1/2569</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Objectives -->
+    <section class="slide">
+        <div class="slide-head">
+            <div class="titles">
+                <span class="eyebrow">01 · ภาพรวมโครงการ</span>
+                <h2>วัตถุประสงค์ของโปรเจกต์</h2>
+            </div>
+            <div class="slide-num">01</div>
+        </div>
+
+        <div class="grid g4">
+            <div class="card">
+                <div class="icon-badge orange">01</div>
+                <h3 style="margin-top: 0.7rem;">รวมข้อมูลร้าน</h3>
+                <p>รวบรวมร้านหมูกรอบในพื้นที่ไว้ในแหล่งเดียว ลดการค้นหากระจัดกระจาย</p>
+            </div>
+            <div class="card">
+                <div class="icon-badge blue">02</div>
+                <h3 style="margin-top: 0.7rem;">ค้นหาและเปรียบเทียบ</h3>
+                <p>ค้นหาตามชื่อร้าน กรองตามย่านและคะแนน เพื่อช่วยตัดสินใจเลือกง่ายขึ้น</p>
+            </div>
+            <div class="card">
+                <div class="icon-badge green">03</div>
+                <h3 style="margin-top: 0.7rem;">รีวิวจากผู้ใช้จริง</h3>
+                <p>ให้คะแนนรสชาติและความกรอบ พร้อมแสดงคะแนนเฉลี่ยของแต่ละร้าน</p>
+            </div>
+            <div class="card">
+                <div class="icon-badge red">04</div>
+                <h3 style="margin-top: 0.7rem;">ควบคุมคุณภาพข้อมูล</h3>
+                <p>ใช้ระบบสมาชิกและขั้นตอนอนุมัติ เพื่อป้องกันข้อมูลผิดพลาดหรือสแปม</p>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 1rem;">
+            <div style="display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap;">
+                <span class="tag orange">เป้าหมายเชิงเทคนิค</span>
+                <p style="margin: 0; color: var(--text);">
+                    พัฒนาเว็บแอปแบบ Full-stack ด้วย TypeScript + REST API + PostgreSQL
+                    โดยมีระบบยืนยันตัวตนและสิทธิ์การใช้งานที่ชัดเจน
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Tools -->
+    <section class="slide">
+        <div class="slide-head">
+            <div class="titles">
+                <span class="eyebrow">02 · เทคโนโลยี</span>
+                <h2>เครื่องมือและเทคโนโลยีที่ใช้</h2>
+            </div>
+            <div class="slide-num">02</div>
+        </div>
+
+        <div class="grid g3">
+            <div class="card">
+                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <span class="icon-badge blue">FE</span>
+                    <h3>Frontend</h3>
+                </div>
+                <div class="list" style="margin-top: 0.75rem;">
+                    <div class="list-item"><span class="dot"></span><p><strong>HTML5 / CSS3</strong> โครงหน้าเว็บและสไตล์</p></div>
+                    <div class="list-item"><span class="dot"></span><p><strong>Tailwind CSS</strong> จัดเลย์เอาต์แบบ Responsive</p></div>
+                    <div class="list-item"><span class="dot"></span><p><strong>TypeScript</strong> ตรวจสอบชนิดข้อมูลฝั่ง Client</p></div>
+                    <div class="list-item"><span class="dot"></span><p><strong>Vite 8</strong> Dev Server และ Production Build</p></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <span class="icon-badge orange">BE</span>
+                    <h3>Backend</h3>
+                </div>
+                <div class="list" style="margin-top: 0.75rem;">
+                    <div class="list-item"><span class="dot"></span><p><strong>Node.js</strong> Runtime สำหรับ API</p></div>
+                    <div class="list-item"><span class="dot"></span><p><strong>Express 5</strong> REST API และ Middleware</p></div>
+                    <div class="list-item"><span class="dot"></span><p><strong>tsx</strong> รัน TypeScript ฝั่ง Server</p></div>
+                    <div class="list-item"><span class="dot"></span><p><strong>Multer</strong> อัปโหลดไฟล์รูปภาพ</p></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <span class="icon-badge green">DB</span>
+                    <h3>Database & Security</h3>
+                </div>
+                <div class="list" style="margin-top: 0.75rem;">
+                    <div class="list-item"><span class="dot"></span><p><strong>PostgreSQL 18</strong> ฐานข้อมูลเชิงสัมพันธ์</p></div>
+                    <div class="list-item"><span class="dot"></span><p><strong>pg</strong> เชื่อมต่อฐานข้อมูลจาก Node.js</p></div>
+                    <div class="list-item"><span class="dot"></span><p><strong>scrypt</strong> Hash รหัสผ่าน</p></div>
+                    <div class="list-item"><span class="dot"></span><p><strong>Bearer Token</strong> Session และสิทธิ์การเข้าถึง</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 1rem;">
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                <span class="tag">VS Code</span>
+                <span class="tag">Git / GitHub</span>
+                <span class="tag">npm</span>
+                <span class="tag">psql</span>
+                <span class="tag">PowerShell + curl</span>
+                <span class="tag">Kanit Font</span>
+                <span class="tag">Font Awesome</span>
+                <span class="tag orange">Responsive UI</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Architecture -->
+    <section class="slide">
+        <div class="slide-head">
+            <div class="titles">
+                <span class="eyebrow">03 · โครงสร้างระบบ</span>
+                <h2>สถาปัตยกรรมและการทำงานโดยรวม</h2>
+            </div>
+            <div class="slide-num">03</div>
+        </div>
+
+        <div class="arch">
+            <div class="arch-box">
+                <h3><span class="icon-badge blue">C</span> Client</h3>
+                <div class="stack">
+                    <span>index.html — หน้าแรก / ค้นหา / รีวิว</span>
+                    <span>login.html — เข้าสู่ระบบ</span>
+                    <span>register.html — สมัครสมาชิก</span>
+                    <span>src/app.ts, src/auth.ts</span>
+                </div>
+            </div>
+
+            <div class="arch-arrow">→</div>
+
+            <div class="arch-box">
+                <h3><span class="icon-badge orange">API</span> Express REST API</h3>
+                <div class="stack">
+                    <span>POST /auth/register · /auth/login</span>
+                    <span>GET /restaurants · /restaurants/pending</span>
+                    <span>POST /restaurants · /reviews</span>
+                    <span>POST /restaurants/:id/approve · /reject</span>
+                    <span>GET /notifications · POST /notifications/read-all</span>
+                    <span>requireAuth · requireAdmin · Multer</span>
+                </div>
+            </div>
+
+            <div class="arch-arrow">→</div>
+
+            <div class="arch-box">
+                <h3><span class="icon-badge green">DB</span> PostgreSQL</h3>
+                <div class="stack">
+                    <span>users — บัญชีและบทบาท</span>
+                    <span>sessions — Token ที่ใช้งานได้</span>
+                    <span>restaurants — ข้อมูลร้าน</span>
+                    <span>reviews — รีวิวและคะแนน</span>
+                    <span>notifications — แจ้งเตือนแอดมิน</span>
+                    <span>uploads/ — ไฟล์รูปภาพ</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="arch-caption">
+            <span class="tag blue">Client → API</span>
+            <span>ทุกคำขอแนบ Bearer Token ผ่าน <strong class="white">apiFetch()</strong></span>
+            <span class="tag orange">API → DB</span>
+            <span>ใช้ Parameterized Query ป้องกัน SQL Injection</span>
+        </div>
+
+        <div class="grid g2" style="margin-top: 0.9rem;">
+            <div class="card" style="padding: 0.8rem 1rem;">
+                <h3 style="font-size: 0.82rem;">การไหลของคำขอ</h3>
+                <p style="font-size: 0.72rem;">Browser ส่ง JSON หรือ multipart → Express ตรวจ Token/สิทธิ์ → Query PostgreSQL → ส่ง JSON กลับ → Frontend อัปเดต UI</p>
+            </div>
+            <div class="card" style="padding: 0.8rem 1rem;">
+                <h3 style="font-size: 0.82rem;">การจัดการรูปภาพ</h3>
+                <p style="font-size: 0.72rem;">Multer รับไฟล์สูงสุด 5 MB ชนิด image/* → บันทึกลง uploads/ → เก็บ URL ในตาราง restaurants</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Database -->
+    <section class="slide">
+        <div class="slide-head">
+            <div class="titles">
+                <span class="eyebrow">04 · ฐานข้อมูล</span>
+                <h2>โครงสร้างตารางและความสัมพันธ์</h2>
+            </div>
+            <div class="slide-num">04</div>
+        </div>
+
+        <div class="schema">
+            <div class="card table-card">
+                <h3>users</h3>
+                <ul>
+                    <li><strong>id</strong> SERIAL PK</li>
+                    <li>username UNIQUE</li>
+                    <li>password_hash</li>
+                    <li>role (admin/user)</li>
+                    <li>created_at</li>
+                </ul>
+            </div>
+            <div class="card table-card">
+                <h3>sessions</h3>
+                <ul>
+                    <li><strong>id</strong> SERIAL PK</li>
+                    <li>user_id FK → users</li>
+                    <li>token UNIQUE</li>
+                    <li>expires_at</li>
+                    <li>created_at</li>
+                </ul>
+            </div>
+            <div class="card table-card">
+                <h3>restaurants</h3>
+                <ul>
+                    <li><strong>id</strong> SERIAL PK</li>
+                    <li>name, zone, address</li>
+                    <li>menu, image, badge</li>
+                    <li>rating, crispness</li>
+                    <li>status, created_by FK</li>
+                </ul>
+            </div>
+            <div class="card table-card">
+                <h3>reviews</h3>
+                <ul>
+                    <li><strong>id</strong> SERIAL PK</li>
+                    <li>restaurant_id FK</li>
+                    <li>reviewer</li>
+                    <li>rating, crisp</li>
+                    <li>comment, created_at</li>
+                </ul>
+            </div>
+            <div class="card table-card">
+                <h3>notifications</h3>
+                <ul>
+                    <li><strong>id</strong> SERIAL PK</li>
+                    <li>user_id FK → users</li>
+                    <li>type, message</li>
+                    <li>restaurant_id FK</li>
+                    <li>is_read, created_at</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="relation-note">
+            ความสัมพันธ์: <span class="white">users 1—N sessions</span> ·
+            <span class="white">users 1—N restaurants</span> ·
+            <span class="white">restaurants 1—N reviews</span> ·
+            <span class="white">restaurants 1—N notifications</span> ·
+            ใช้ <span class="white">ON DELETE CASCADE</span> ลบข้อมูลลูกที่เกี่ยวข้องอัตโนมัติ
+        </div>
+    </section>
+
+    <!-- 6. Roles and workflow -->
+    <section class="slide">
+        <div class="slide-head">
+            <div class="titles">
+                <span class="eyebrow">05 · สิทธิ์และขั้นตอน</span>
+                <h2>บทบาทผู้ใช้และกระบวนการอนุมัติ</h2>
+            </div>
+            <div class="slide-num">05</div>
+        </div>
+
+        <div class="grid g2">
+            <div class="card role-card user">
+                <div class="role-head">
+                    <h3><span class="blue">User</span> — สมาชิกทั่วไป</h3>
+                    <span class="tag blue">role = user</span>
+                </div>
+                <div class="list">
+                    <div class="list-item"><span class="dot"></span><p>สมัครสมาชิกและเข้าสู่ระบบ</p></div>
+                    <div class="list-item"><span class="dot"></span><p>ดูรายการร้านที่ได้รับการอนุมัติแล้วเท่านั้น</p></div>
+                    <div class="list-item"><span class="dot"></span><p>ค้นหา กรอง และดูรายละเอียดร้าน</p></div>
+                    <div class="list-item"><span class="dot"></span><p>ให้คะแนนรสชาติ/ความกรอบและเขียนรีวิว</p></div>
+                    <div class="list-item"><span class="dot"></span><p>เสนอร้านใหม่พร้อมรูปและดาวเริ่มต้น → รออนุมัติ</p></div>
+                </div>
+            </div>
+
+            <div class="card role-card admin">
+                <div class="role-head">
+                    <h3><span class="accent">Admin</span> — ผู้ดูแลระบบ</h3>
+                    <span class="tag orange">role = admin</span>
+                </div>
+                <div class="list">
+                    <div class="list-item"><span class="dot"></span><p>เห็นร้านทั้งหมด รวมถึงรายการที่รออนุมัติ</p></div>
+                    <div class="list-item"><span class="dot"></span><p>อนุมัติหรือปฏิเสธร้านที่ผู้ใช้เสนอ</p></div>
+                    <div class="list-item"><span class="dot"></span><p>เพิ่มร้านได้ทันทีโดยไม่ต้องรออนุมัติ</p></div>
+                    <div class="list-item"><span class="dot"></span><p>เปลี่ยนรูปภาพและลบร้านออกจากระบบ</p></div>
+                    <div class="list-item"><span class="dot"></span><p>รับการแจ้งเตือนร้านใหม่และร้านคะแนนต่ำ</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flow" style="margin-top: 1rem;">
+            <div class="flow-step">
+                <span class="step-no">STEP 1</span>
+                <h3>ผู้ใช้เสนอร้าน</h3>
+                <p>กรอกข้อมูล + ดาวเริ่มต้น + รูปภาพ</p>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-no">STEP 2</span>
+                <h3>status = pending</h3>
+                <p>ร้านถูกซ่อนจากหน้าเว็บสาธารณะ</p>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-no">STEP 3</span>
+                <h3>แจ้งเตือน Admin</h3>
+                <p>badge + ข้อความ shop_pending</p>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-no">STEP 4</span>
+                <h3>อนุมัติ / ปฏิเสธ</h3>
+                <p>อัปเดตสถานะและ mark notification</p>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-no">STEP 5</span>
+                <h3>แสดงผล</h3>
+                <p>approved → ขึ้นหน้าแรก / rejected → ซ่อน</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. Development steps -->
+    <section class="slide">
+        <div class="slide-head">
+            <div class="titles">
+                <span class="eyebrow">06 · กระบวนการพัฒนา</span>
+                <h2>ขั้นตอนการพัฒนา</h2>
+            </div>
+            <div class="slide-num">06</div>
+        </div>
+
+        <div class="timeline">
+            <div class="timeline-item">
+                <div class="timeline-dot">01</div>
+                <h3>วิเคราะห์โจทย์</h3>
+                <p>กำหนดกลุ่มเป้าหมาย ฟีเจอร์ และโครงร่าง UX</p>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot">02</div>
+                <h3>วางโครง Frontend</h3>
+                <p>ออกแบบหน้าแรก การ์ดร้าน และ Modal</p>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot">03</div>
+                <h3>พัฒนา REST API</h3>
+                <p>เชื่อม Express กับ PostgreSQL และ CRUD</p>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot">04</div>
+                <h3>อัปโหลดรูป</h3>
+                <p>Multer, จำกัดขนาด/ชนิดไฟล์ และ validation</p>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot">05</div>
+                <h3>Auth + RBAC</h3>
+                <p>สมัคร/เข้าสู่ระบบ Session และแยกสิทธิ์</p>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot">06</div>
+                <h3>อนุมัติ + แจ้งเตือน</h3>
+                <p>Pending queue, notification badge และ polling</p>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot">07</div>
+                <h3>ทดสอบ + Build</h3>
+                <p>Typecheck, Production build และทดสอบ API</p>
+            </div>
+        </div>
+
+        <div class="grid g3" style="margin-top: 1.2rem;">
+            <div class="card" style="padding: 0.8rem 1rem;">
+                <h3 style="font-size: 0.82rem;">แนวทางการทำงาน</h3>
+                <p style="font-size: 0.72rem;">พัฒนาแบบ Incremental: ทำฟีเจอร์หลักให้ทำงานได้ก่อน แล้วเพิ่มความปลอดภัยและประสบการณ์ใช้งานทีละส่วน</p>
+            </div>
+            <div class="card" style="padding: 0.8rem 1rem;">
+                <h3 style="font-size: 0.82rem;">การตรวจสอบคุณภาพ</h3>
+                <p style="font-size: 0.72rem;">ใช้ TypeScript เป็นด่านแรก, ทดสอบ API ด้วยคำขอจริง และตรวจสอบเส้นทางผิดพลาด (400/401/403/404)</p>
+            </div>
+            <div class="card" style="padding: 0.8rem 1rem;">
+                <h3 style="font-size: 0.82rem;">การจัดการข้อมูล</h3>
+                <p style="font-size: 0.72rem;">ใช้ schema.sql สร้างตารางซ้ำได้อย่างปลอดภัย และ seed ข้อมูลตัวอย่างสำหรับการสาธิต</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. Main features -->
+    <section class="slide">
+        <div class="slide-head">
+            <div class="titles">
+                <span class="eyebrow">07 · ฟังก์ชันหลัก</span>
+                <h2>ฟังก์ชันหลักของระบบ</h2>
+            </div>
+            <div class="slide-num">07</div>
+        </div>
+
+        <div class="grid g4">
+            <div class="card feature-card">
+                <span class="num-badge">1</span>
+                <div><h3>ค้นหาและกรองร้าน</h3><p>ค้นหาชื่อร้าน กรองตามย่าน และช่วงคะแนน</p></div>
+            </div>
+            <div class="card feature-card">
+                <span class="num-badge">2</span>
+                <div><h3>การ์ดร้านและคะแนน</h3><p>แสดงรูป คะแนนรสชาติ ความกรอบ และป้ายสถานะ</p></div>
+            </div>
+            <div class="card feature-card">
+                <span class="num-badge">3</span>
+                <div><h3>รีวิวและให้ดาว</h3><p>คะแนน 1–5 พร้อมข้อคิดเห็นจากสมาชิก</p></div>
+            </div>
+            <div class="card feature-card">
+                <span class="num-badge">4</span>
+                <div><h3>สมาชิกและ Session</h3><p>สมัคร เข้าสู่ระบบ ออกจากระบบ และจดจำผู้ใช้</p></div>
+            </div>
+            <div class="card feature-card">
+                <span class="num-badge">5</span>
+                <div><h3>เสนอร้านใหม่</h3><p>แนบรูป กรอกดาวเริ่มต้น และส่งรออนุมัติ</p></div>
+            </div>
+            <div class="card feature-card">
+                <span class="num-badge">6</span>
+                <div><h3>คิวอนุมัติร้าน</h3><p>Admin ตรวจรายการ pending และอนุมัติ/ปฏิเสธ</p></div>
+            </div>
+            <div class="card feature-card">
+                <span class="num-badge">7</span>
+                <div><h3>จัดการร้าน</h3><p>เปลี่ยนรูปภาพและลบร้าน (เฉพาะ Admin)</p></div>
+            </div>
+            <div class="card feature-card">
+                <span class="num-badge">8</span>
+                <div><h3>แจ้งเตือน Admin</h3><p>แจ้งร้านใหม่และร้านคะแนนต่ำ พร้อม badge</p></div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 1rem;">
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                <span class="tag green">เพิ่มเติม</span>
+                <span class="tag">Responsive Design</span>
+                <span class="tag">Escape HTML ป้องกัน XSS</span>
+                <span class="tag">Parameterized Query</span>
+                <span class="tag">Validation ฝั่ง Server</span>
+                <span class="tag">แจ้งเตือนซ้ำไม่ถี่เกินไป</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 9. Demo -->
+    <section class="slide">
+        <div class="slide-head">
+            <div class="titles">
+                <span class="eyebrow">08 · การสาธิต</span>
+                <h2>สาธิตการทำงานของโปรเจกต์</h2>
+            </div>
+            <div class="slide-num">08</div>
+        </div>
+
+        <div class="demo-wrap">
+            <div class="demo-steps">
+                <div class="demo-step">
+                    <span class="num-badge">1</span>
+                    <div><h3>เปิดหน้าแรก</h3><p>แสดงร้านที่อนุมัติแล้ว พร้อมค้นหาและกรองตามย่าน/คะแนน</p></div>
+                </div>
+                <div class="demo-step">
+                    <span class="num-badge">2</span>
+                    <div><h3>สมัครสมาชิกและเข้าสู่ระบบ</h3><p>สร้างบัญชีใหม่ → กลับหน้าแรก → แสดงชื่อผู้ใช้และบทบาท</p></div>
+                </div>
+                <div class="demo-step">
+                    <span class="num-badge">3</span>
+                    <div><h3>เสนอร้านใหม่</h3><p>กรอกข้อมูล + ดาวเริ่มต้น + รูป → ร้านถูกซ่อนและรออนุมัติ</p></div>
+                </div>
+                <div class="demo-step">
+                    <span class="num-badge">4</span>
+                    <div><h3>Admin ตรวจและอนุมัติ</h3><p>เห็น badge แจ้งเตือน → เปิดคิว pending → อนุมัติร้าน</p></div>
+                </div>
+                <div class="demo-step">
+                    <span class="num-badge">5</span>
+                    <div><h3>รีวิวคะแนนต่ำ</h3><p>ให้คะแนน 1 ดาว → คะแนนเฉลี่ยต่ำกว่า 3.5 → Admin ได้รับแจ้งเตือน</p></div>
+                </div>
+                <div class="demo-step">
+                    <span class="num-badge">6</span>
+                    <div><h3>อ่านการแจ้งเตือน</h3><p>กด “อ่านทั้งหมด” → badge หาย และรายการถูกทำเครื่องหมายว่าอ่านแล้ว</p></div>
+                </div>
+            </div>
+
+            <div class="browser-mock">
+                <div class="browser-bar">
+                    <span class="browser-dot"></span>
+                    <span class="browser-dot"></span>
+                    <span class="browser-dot"></span>
+                    <span class="browser-url">localhost:5173</span>
+                </div>
+                <div class="browser-body">
+                    <div class="mock-header">
+                        <span class="mock-logo">MHUKROP <span class="accent">TACKERS</span></span>
+                        <span class="mock-pill">แจ้งเตือน · 1</span>
+                    </div>
+                    <div class="mock-hero">
+                        <div class="line w60"></div>
+                        <div class="line w40"></div>
+                    </div>
+                    <div class="mock-cards">
+                        <div class="mock-card"><div class="mock-img"></div><div class="mock-body"><div class="line"></div><div class="line short"></div></div></div>
+                        <div class="mock-card"><div class="mock-img"></div><div class="mock-body"><div class="line"></div><div class="line short"></div></div></div>
+                        <div class="mock-card"><div class="mock-img"></div><div class="mock-body"><div class="line"></div><div class="line short"></div></div></div>
+                    </div>
+                    <p class="mock-note">ภาพประกอบโครงหน้าเว็บ — สาธิตการทำงานจริงบนเครื่อง</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 10. Results -->
+    <section class="slide">
+        <div class="slide-head">
+            <div class="titles">
+                <span class="eyebrow">09 · ผลลัพธ์</span>
+                <h2>สรุปผลการพัฒนา</h2>
+            </div>
+            <div class="slide-num">09</div>
+        </div>
+
+        <div class="grid g4">
+            <div class="card metric">
+                <span class="value accent">5</span>
+                <span class="label">ตารางหลักในฐานข้อมูล</span>
+            </div>
+            <div class="card metric">
+                <span class="value amber">14</span>
+                <span class="label">REST API Endpoints</span>
+            </div>
+            <div class="card metric">
+                <span class="value green">2</span>
+                <span class="label">บทบาทผู้ใช้ (User/Admin)</span>
+            </div>
+            <div class="card metric">
+                <span class="value blue">100%</span>
+                <span class="label">Typecheck และ Build ผ่าน</span>
+            </div>
+        </div>
+
+        <div class="grid g2" style="margin-top: 1rem;">
+            <div class="card">
+                <h3>สิ่งที่ทำได้สำเร็จ</h3>
+                <div class="list" style="margin-top: 0.6rem;">
+                    <div class="list-item"><span class="dot"></span><p>ระบบสมาชิกและสิทธิ์การใช้งานทำงานครบวงจร</p></div>
+                    <div class="list-item"><span class="dot"></span><p>ผู้ใช้เสนอร้าน → Admin อนุมัติ → แสดงหน้าเว็บ</p></div>
+                    <div class="list-item"><span class="dot"></span><p>รีวิวและคะแนนเฉลี่ยอัปเดตอัตโนมัติ</p></div>
+                    <div class="list-item"><span class="dot"></span><p>แจ้งเตือนร้านใหม่และร้านคะแนนต่ำ พร้อม badge</p></div>
+                    <div class="list-item"><span class="dot"></span><p>ทดสอบ API ด้วยข้อมูลจริงและล้างข้อมูลทดสอบแล้ว</p></div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>ข้อจำกัดที่พบ</h3>
+                <div class="list" style="margin-top: 0.6rem;">
+                    <div class="list-item"><span class="dot" style="background: var(--red);"></span><p>Tailwind และ Font Awesome โหลดจาก CDN</p></div>
+                    <div class="list-item"><span class="dot" style="background: var(--red);"></span><p>ยังไม่มีชุดทดสอบอัตโนมัติ (Automated Tests)</p></div>
+                    <div class="list-item"><span class="dot" style="background: var(--red);"></span><p>Token เก็บใน localStorage และยังไม่มี Refresh Token</p></div>
+                    <div class="list-item"><span class="dot" style="background: var(--red);"></span><p>รูปภาพเก็บในเครื่อง Server (uploads/)</p></div>
+                    <div class="list-item"><span class="dot" style="background: var(--red);"></span><p>แจ้งเตือนเป็นแบบ Polling ทุก 30 วินาที</p></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 11. Improvements -->
+    <section class="slide">
+        <div class="slide-head">
+            <div class="titles">
+                <span class="eyebrow">10 · ข้อเสนอแนะ</span>
+                <h2>แนวทางปรับปรุงในอนาคต</h2>
+            </div>
+            <div class="slide-num">10</div>
+        </div>
+
+        <div class="grid g3">
+            <div class="card">
+                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <span class="icon-badge green">S</span>
+                    <h3>ระยะสั้น</h3>
+                </div>
+                <div class="list" style="margin-top: 0.7rem;">
+                    <div class="list-item"><span class="dot"></span><p>เพิ่ม Rate Limiting และ Lockout เมื่อ login ผิดหลายครั้ง</p></div>
+                    <div class="list-item"><span class="dot"></span><p>บีบอัดรูปภาพและจำกัดจำนวนรูปต่อร้าน</p></div>
+                    <div class="list-item"><span class="dot"></span><p>เพิ่ม Pagination และ Toast แจ้งผลการทำงาน</p></div>
+                    <div class="list-item"><span class="dot"></span><p>เพิ่มช่องค้นหาแบบทันที (Debounce)</p></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <span class="icon-badge orange">M</span>
+                    <h3>ระยะกลาง</h3>
+                </div>
+                <div class="list" style="margin-top: 0.7rem;">
+                    <div class="list-item"><span class="dot"></span><p>เขียน Automated Tests (Vitest / Playwright)</p></div>
+                    <div class="list-item"><span class="dot"></span><p>แจ้งเตือนแบบ Real-time ด้วย WebSocket</p></div>
+                    <div class="list-item"><span class="dot"></span><p>แจ้งเตือนผ่านอีเมลหรือ LINE Notify</p></div>
+                    <div class="list-item"><span class="dot"></span><p>เพิ่ม Audit Log สำหรับการอนุมัติ/ลบข้อมูล</p></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <span class="icon-badge blue">L</span>
+                    <h3>ระยะยาว</h3>
+                </div>
+                <div class="list" style="margin-top: 0.7rem;">
+                    <div class="list-item"><span class="dot"></span><p>เชื่อมแผนที่และนำทางไปยังร้าน</p></div>
+                    <div class="list-item"><span class="dot"></span><p>พัฒนาเป็น PWA หรือแอปมือถือ</p></div>
+                    <div class="list-item"><span class="dot"></span><p>ย้ายรูปไป Cloud Storage (S3 / Cloudinary)</p></div>
+                    <div class="list-item"><span class="dot"></span><p>Deploy ด้วย Docker + CI/CD และเพิ่ม Analytics</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 1rem;">
+            <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+                <span class="tag orange">เป้าหมายต่อไป</span>
+                <p style="margin: 0; color: var(--text);">
+                    ยกระดับจากโครงงานในห้องเรียนสู่ระบบที่พร้อมใช้งานจริง
+                    โดยเน้นความปลอดภัย ประสิทธิภาพ และประสบการณ์ของผู้ใช้
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 12. Closing -->
+    <section class="slide closing">
+        <span class="eyebrow">CE306 · PROJECT PRESENTATION</span>
+        <h1 style="margin-top: 1.2rem;">ขอบคุณ<span class="accent">ทุกท่าน</span></h1>
+        <div class="line-accent"></div>
+        <p>คำถาม ข้อเสนอแนะ และการอภิปราย</p>
+        <p style="margin-top: 0.4rem; color: var(--muted); font-size: 0.8rem;">MHUKROP TACKERS — ศูนย์รวมคนรักหมูกรอบ</p>
+    </section>
+
+</div>
+
+<div class="hint">← → หรือ Space เพื่อเปลี่ยนสไลด์ · F11 สำหรับเต็มจอ</div>
+
+<div class="chrome">
+    <div class="chrome-left">
+        <span class="deck-name">MHUKROP TACKERS</span>
+        <span class="counter" id="counter">1 / 12</span>
+    </div>
+    <div class="nav-buttons">
+        <button class="nav-btn" onclick="prevSlide()" aria-label="สไลด์ก่อนหน้า">‹</button>
+        <button class="nav-btn" onclick="nextSlide()" aria-label="สไลด์ถัดไป">›</button>
+    </div>
+</div>
+
+<div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+<script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const progressBar = document.getElementById('progressBar');
+    let current = 0;
+
+    function showSlide(index) {
+        current = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = ((current + 1) / slides.length * 100) + '%';
+        try {
+            if (location.hash !== '#' + (current + 1)) {
+                history.replaceState(null, '', '#' + (current + 1));
+            }
+        } catch (_) {}
+    }
+
+    function nextSlide() { showSlide(current + 1); }
+    function prevSlide() { showSlide(current - 1); }
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
+            event.preventDefault();
+            nextSlide();
+        } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+            event.preventDefault();
+            prevSlide();
+        } else if (event.key === 'Home') {
+            event.preventDefault();
+            showSlide(0);
+        } else if (event.key === 'End') {
+            event.preventDefault();
+            showSlide(slides.length - 1);
+        }
+    });
+
+    const start = parseInt(location.hash.replace('#', ''), 10);
+    showSlide(Number.isFinite(start) && start > 0 ? start - 1 : 0);
+</script>
+</body>
+</html>

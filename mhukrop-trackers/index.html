@@ -57,13 +57,25 @@
                     <span>เขียนรีวิว</span>
                 </button>
 
-                <button onclick="toggleAdminMode()" id="adminToggleBtn" class="bg-[#161820] hover:bg-[#202430] text-gray-300 p-2.5 rounded-xl border border-[#272b38] transition text-sm flex items-center justify-center" title="สลับโหมดผู้ใช้ / Admin">
-                    <i class="fa-solid fa-user-shield text-amber-400"></i>
-                </button>
+                <span id="headerUsername" class="hidden sm:inline text-xs text-gray-300 font-semibold max-w-[140px] truncate"></span>
+
+                <div class="relative">
+                    <button id="notificationBtn" onclick="toggleNotifications()" class="hidden bg-[#161820] hover:bg-[#202430] text-gray-300 p-2.5 rounded-xl border border-[#272b38] transition text-sm items-center justify-center relative" title="การแจ้งเตือน">
+                        <i class="fa-solid fa-bell text-amber-400"></i>
+                        <span id="notificationBadge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">0</span>
+                    </button>
+                    <div id="notificationPanel" class="hidden absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-[#13151c] border border-[#232734] rounded-2xl shadow-2xl overflow-hidden">
+                        <div class="flex items-center justify-between px-4 py-3 border-b border-[#232734]">
+                            <span class="text-xs font-bold text-white flex items-center"><i class="fa-solid fa-bell text-amber-400 mr-2"></i>การแจ้งเตือน</span>
+                            <button onclick="markNotificationsRead()" class="text-[11px] text-orange-400 hover:text-orange-300">อ่านทั้งหมด</button>
+                        </div>
+                        <div id="notificationList" class="max-h-80 overflow-y-auto custom-scrollbar p-3 space-y-2"></div>
+                    </div>
+                </div>
 
                 <button onclick="openDrawer('userDrawer')" class="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-3.5 py-2.5 rounded-xl transition flex items-center space-x-2 text-xs sm:text-sm font-bold shadow-md">
                     <i class="fa-solid fa-user"></i>
-                    <span class="hidden md:inline">สมาชิก</span>
+                    <span class="hidden md:inline">บัญชีของฉัน</span>
                 </button>
             </div>
         </div>
@@ -121,6 +133,16 @@
 
     <!-- Main Section -->
     <main id="mainGrid" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-grow w-full">
+        <section id="pendingSection" class="hidden mb-8 bg-[#13151c] border border-[#232734] rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-white flex items-center">
+                    <i class="fa-solid fa-clock-rotate-left text-amber-400 mr-2"></i> คำขอเพิ่มร้านรออนุมัติ
+                </h3>
+                <span id="pendingCount" class="text-xs text-gray-400">0 รายการ</span>
+            </div>
+            <div id="pendingList" class="space-y-3"></div>
+        </section>
+
         <!-- Controls & Filters -->
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8 bg-[#13151c] p-4 sm:p-5 rounded-2xl border border-[#232734]">
             <div class="flex flex-wrap items-center gap-3">
@@ -195,11 +217,7 @@
 
             <form onsubmit="submitReview(event)" class="space-y-4">
                 <input type="hidden" id="reviewShopId">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1">ชื่อผู้รีวิว / ฉายา</label>
-                    <input type="text" id="reviewerName" required placeholder="เช่น เซียนหมูกรอบย่านเตาปูน" 
-                           class="w-full bg-[#1c202b] text-white px-3 py-2 rounded-xl border border-[#2c3140] text-xs">
-                </div>
+                <p class="text-[11px] text-gray-400">รีวิวจะถูกบันทึกในชื่อ <span id="reviewerDisplay" class="text-amber-400 font-semibold">-</span></p>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-gray-300 mb-1">คะแนนรวม (ดาว)</label>
@@ -235,13 +253,54 @@
     <div id="addShopModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-[#13151c] border border-[#232734] w-full max-w-md rounded-2xl p-6 shadow-2xl relative text-gray-200">
             <button onclick="closeModal('addShopModal')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
-            <h3 class="text-lg font-bold mb-3 flex items-center"><i class="fa-solid fa-store text-orange-500 mr-2"></i>แจ้งเพิ่มร้านหมูกรอบใหม่</h3>
+            <h3 class="text-lg font-bold mb-1 flex items-center"><i class="fa-solid fa-store text-orange-500 mr-2"></i>แจ้งเพิ่มร้านหมูกรอบใหม่</h3>
+            <p id="addShopNote" class="text-[11px] text-gray-400 mb-3"></p>
             <form onsubmit="submitNewShop(event)" class="space-y-3">
                 <input type="text" id="newShopName" required placeholder="ชื่อร้าน" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
                 <input type="text" id="newShopZone" required placeholder="ย่าน" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
-                <input type="text" id="newShopMenu" required placeholder="เมนูเด็ด" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
+                <input type="text" id="newShopMenu" required placeholder="เมนูแนะนำ" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
                 <input type="text" id="newShopAddress" required placeholder="พิกัด/ที่อยู่" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
+                <div>
+                    <label class="block text-[11px] text-gray-400 mb-1">ดาวเริ่มต้น (1-5)</label>
+                    <input type="number" id="newShopRating" min="1" max="5" step="0.1" value="4.0" required class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] text-gray-400 mb-1">รูปภาพร้าน (ไม่บังคับ)</label>
+                    <input type="file" id="newShopImageFile" accept="image/*" class="w-full bg-[#1c202b] p-2 rounded-xl border border-[#2c3140] text-xs text-gray-400 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-orange-500 file:text-white file:text-[11px]">
+                </div>
                 <button type="submit" class="w-full bg-orange-500 text-white py-2.5 rounded-xl font-bold text-xs mt-2">ส่งข้อมูลร้านใหม่</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="editImageModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-[#13151c] border border-[#232734] w-full max-w-md rounded-2xl p-6 shadow-2xl relative text-gray-200">
+            <button onclick="closeModal('editImageModal')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-lg font-bold mb-1 flex items-center"><i class="fa-solid fa-camera text-orange-500 mr-2"></i>เปลี่ยนรูปภาพร้าน</h3>
+            <p id="editImageShopTitle" class="text-xs text-amber-400 font-semibold mb-4">ร้าน: -</p>
+            <form onsubmit="submitEditImage(event)" class="space-y-3">
+                <input type="hidden" id="editImageShopId">
+                <div>
+                    <label class="block text-[11px] text-gray-400 mb-1">เลือกรูปภาพใหม่</label>
+                    <input type="file" id="editShopImageFile" accept="image/*" required class="w-full bg-[#1c202b] p-2 rounded-xl border border-[#2c3140] text-xs text-gray-400 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-orange-500 file:text-white file:text-[11px]">
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 text-white py-2.5 rounded-xl font-bold text-xs mt-2">บันทึกรูปภาพ</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="editMenuModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-[#13151c] border border-[#232734] w-full max-w-md rounded-2xl p-6 shadow-2xl relative text-gray-200">
+            <button onclick="closeModal('editMenuModal')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-lg font-bold mb-1 flex items-center"><i class="fa-solid fa-utensils text-orange-500 mr-2"></i>แก้ไขเมนูแนะนำ</h3>
+            <p id="editMenuShopTitle" class="text-xs text-amber-400 font-semibold mb-4">ร้าน: -</p>
+            <form onsubmit="submitEditMenu(event)" class="space-y-3">
+                <input type="hidden" id="editMenuShopId">
+                <div>
+                    <label class="block text-[11px] text-gray-400 mb-1">เมนูแนะนำ</label>
+                    <input type="text" id="editMenuInput" required placeholder="เช่น หมูกรอบคั่วพริกเกลือ" class="w-full bg-[#1c202b] p-2.5 rounded-xl border border-[#2c3140] text-xs">
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 text-white py-2.5 rounded-xl font-bold text-xs mt-2">บันทึกเมนูแนะนำ</button>
             </form>
         </div>
     </div>
@@ -259,18 +318,21 @@
             </div>
             <div class="bg-[#1a1d26] p-4 rounded-xl border border-[#2a2f3d] space-y-3">
                 <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-full bg-orange-500/20 text-orange-500 flex items-center justify-center font-bold text-lg border border-orange-500/30">MT</div>
+                    <div id="profileAvatar" class="w-10 h-10 rounded-full bg-orange-500/20 text-orange-500 flex items-center justify-center font-bold text-lg border border-orange-500/30">MT</div>
                     <div>
-                        <p class="font-bold text-white text-xs">สมาชิกสายหมูกรอบ</p>
-                        <p class="text-[11px] text-gray-400">Certified Reviewer</p>
+                        <p id="profileName" class="font-bold text-white text-xs">-</p>
+                        <p id="profileRole" class="text-[11px] text-gray-400">-</p>
                     </div>
                 </div>
             </div>
         </div>
-        <button onclick="closeDrawer('userDrawer')" class="w-full bg-[#1a1d26] text-gray-300 py-2.5 rounded-xl text-xs hover:bg-[#222733] transition">ปิดหน้าต่าง</button>
+        <div class="space-y-2">
+            <button onclick="logoutUser()" class="w-full bg-red-600/80 hover:bg-red-600 text-white py-2.5 rounded-xl text-xs font-semibold transition">ออกจากระบบ</button>
+            <button onclick="closeDrawer('userDrawer')" class="w-full bg-[#1a1d26] text-gray-300 py-2.5 rounded-xl text-xs hover:bg-[#222733] transition">ปิดหน้าต่าง</button>
+        </div>
     </div>
 
     <!-- Script Entry (JS compiled from TS / Bundler module) -->
-    <script type="module" src="dist/app.js"></script>
+    <script type="module" src="/src/app.ts"></script>
 </body>
 </html>
