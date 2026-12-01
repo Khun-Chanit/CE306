@@ -1,0 +1,33 @@
+=== Final state and cleanup ===
+date: 2026-12-01T19:56:53+07:00
+
+$ docker compose ps
+NAME                         IMAGE              COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+docker-counter-lab-redis-1   redis:7.4-alpine   "docker-entrypoint.s…"   redis     14 seconds ago   Up 13 seconds (healthy)   6379/tcp
+docker-counter-lab-web-1     ce-counter:lab     "python -u app.py"       web       13 seconds ago   Up 7 seconds (healthy)    127.0.0.1:8080->8000/tcp
+docker-counter-lab-web-b-1   ce-counter:lab     "python -u app.py"       web-b     13 seconds ago   Up 7 seconds (healthy)    127.0.0.1:8081->8000/tcp
+
+$ docker volume ls
+DRIVER    VOLUME NAME
+local     docker-counter-lab_counter-data
+
+$ docker compose down
+ Container docker-counter-lab-web-1  Stopping
+ Container docker-counter-lab-web-b-1  Stopping
+ Container docker-counter-lab-web-b-1  Stopped
+ Container docker-counter-lab-web-b-1  Removing
+ Container docker-counter-lab-web-b-1  Removed
+ Container docker-counter-lab-web-1  Stopped
+ Container docker-counter-lab-web-1  Removing
+ Container docker-counter-lab-web-1  Removed
+ Container docker-counter-lab-redis-1  Stopping
+ Container docker-counter-lab-redis-1  Stopped
+ Container docker-counter-lab-redis-1  Removing
+ Container docker-counter-lab-redis-1  Removed
+ Network docker-counter-lab_default  Removing
+ Network docker-counter-lab_default  Removed
+
+$ docker volume ls
+DRIVER    VOLUME NAME
+local     docker-counter-lab_counter-data
+

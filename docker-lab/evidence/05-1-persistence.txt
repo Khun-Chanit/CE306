@@ -1,0 +1,50 @@
+=== 5.1 Data persistence across down and up ===
+date: 2026-12-01T19:54:56+07:00
+
+$ curl -s http://127.0.0.1:8080/
+{"app": "Docker Lab", "visits": 2}
+
+$ curl -s http://127.0.0.1:8080/
+{"app": "Docker Lab", "visits": 3}
+
+$ docker compose exec -T redis redis-cli GET visits
+3
+
+$ docker compose down
+ Container docker-counter-lab-web-1  Stopping
+ Container docker-counter-lab-web-1  Stopped
+ Container docker-counter-lab-web-1  Removing
+ Container docker-counter-lab-web-1  Removed
+ Container docker-counter-lab-redis-1  Stopping
+ Container docker-counter-lab-redis-1  Stopped
+ Container docker-counter-lab-redis-1  Removing
+ Container docker-counter-lab-redis-1  Removed
+ Network docker-counter-lab_default  Removing
+ Network docker-counter-lab_default  Removed
+
+$ docker compose up -d
+ Network docker-counter-lab_default  Creating
+ Network docker-counter-lab_default  Created
+ Container docker-counter-lab-redis-1  Creating
+ Container docker-counter-lab-redis-1  Created
+ Container docker-counter-lab-web-1  Creating
+ Container docker-counter-lab-web-1  Created
+ Container docker-counter-lab-redis-1  Starting
+ Container docker-counter-lab-redis-1  Started
+ Container docker-counter-lab-redis-1  Waiting
+ Container docker-counter-lab-redis-1  Healthy
+ Container docker-counter-lab-web-1  Starting
+ Container docker-counter-lab-web-1  Started
+
+service ready: http://127.0.0.1:8080 (2s)
+$ docker compose exec -T redis redis-cli GET visits
+3
+
+$ curl -s http://127.0.0.1:8080/
+{"app": "Docker Lab", "visits": 4}
+
+$ docker compose ps
+NAME                         IMAGE              COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+docker-counter-lab-redis-1   redis:7.4-alpine   "docker-entrypoint.s…"   redis     7 seconds ago   Up 7 seconds (healthy)   6379/tcp
+docker-counter-lab-web-1     ce-counter:lab     "python -u app.py"       web       7 seconds ago   Up 1 second              127.0.0.1:8080->8000/tcp
+

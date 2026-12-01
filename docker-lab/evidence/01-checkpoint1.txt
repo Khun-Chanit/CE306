@@ -1,0 +1,187 @@
+=== Checkpoint 1: build image and run the stack ===
+date: 2026-12-01T19:54:44+07:00
+
+$ docker version
+Client:
+ Version:           29.1.3
+ API version:       1.52
+ Go version:        go1.24.13
+ Git commit:        29.1.3-0ubuntu4.1
+ Built:             Wed Apr 29 16:40:20 2026
+ OS/Arch:           linux/amd64
+ Context:           default
+
+Server:
+ Engine:
+  Version:          29.1.3
+  API version:      1.52 (minimum version 1.44)
+  Go version:       go1.24.13
+  Git commit:       29.1.3-0ubuntu4.1
+  Built:            Wed Apr 29 16:40:20 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          2.2.2
+  GitCommit:        
+ runc:
+  Version:          1.4.0-0ubuntu1
+  GitCommit:        
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        
+
+$ docker compose version
+Docker Compose version 2.40.3+ds1-0ubuntu1
+
+$ docker compose config --quiet
+
+$ docker build -t ce-counter:lab .
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 DONE 0.0s
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 208B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-alpine
+#2 DONE 1.7s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 78B 0.0s done
+#3 DONE 0.0s
+
+#4 [1/5] FROM docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+#4 resolve docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 63B 0.0s done
+#5 DONE 0.0s
+
+#6 [2/5] WORKDIR /app
+#6 CACHED
+
+#7 [3/5] COPY requirements.txt .
+#7 CACHED
+
+#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#8 CACHED
+
+#9 [5/5] COPY app.py .
+#9 CACHED
+
+#10 exporting to image
+#10 exporting layers done
+#10 exporting manifest sha256:46868bf80829762fd011c3b9ca16a7c27c70db5c6d15f9b1a9e79b49863fdd9a done
+#10 exporting config sha256:db2ece8c7c22167d1f06442846eb3c37c63a3863b101d63516dd7beedb8d41c7 done
+#10 exporting attestation manifest sha256:f8e7e2c06867d27466602d8636745f878e31b3531d7955a4e8f0574fc3d41877 0.0s done
+#10 exporting manifest list sha256:5ea4b3928331ef5c8f410a4f301f7b7f032fd77d9c0971fa22c786fa19a29bf6 done
+#10 naming to docker.io/library/ce-counter:lab
+#10 naming to docker.io/library/ce-counter:lab done
+#10 unpacking to docker.io/library/ce-counter:lab done
+#10 DONE 0.1s
+
+$ docker image inspect ce-counter:lab --format {{json .Config.Cmd}}
+["python","-u","app.py"]
+
+$ docker compose up -d --build
+#1 [internal] load local bake definitions
+#1 reading from stdin 557B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 208B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-alpine
+#3 DONE 0.4s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 78B 0.0s done
+#4 DONE 0.0s
+
+#5 [1/5] FROM docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+#5 resolve docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 63B 0.0s done
+#6 DONE 0.0s
+
+#7 [2/5] WORKDIR /app
+#7 CACHED
+
+#8 [3/5] COPY requirements.txt .
+#8 CACHED
+
+#9 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#9 CACHED
+
+#10 [5/5] COPY app.py .
+#10 CACHED
+
+#11 exporting to image
+#11 exporting layers done
+#11 exporting manifest sha256:5dbc32796dca422d97ac0e92c1910177160ca0fb07acc37d7b89e6f95634529b done
+#11 exporting config sha256:b57b60e6bc7b5f6dbd1cb3022e6acc2f982a0e08be1de0c10d488ef965a141ca done
+#11 exporting attestation manifest sha256:c6dc27404b1612f89c5290dd1fd18b28ee0c427d5ab896ada8d5b3ed462d2877 0.0s done
+#11 exporting manifest list sha256:aa6f0a890f5c9c5fb295cf8f903fed66096032993b0c99f0705fc012e53c7666 done
+#11 naming to docker.io/library/ce-counter:lab done
+#11 unpacking to docker.io/library/ce-counter:lab done
+#11 DONE 0.1s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+ ce-counter:lab  Built
+ Network docker-counter-lab_default  Creating
+ Network docker-counter-lab_default  Created
+ Volume docker-counter-lab_counter-data  Creating
+ Volume docker-counter-lab_counter-data  Created
+ Container docker-counter-lab-redis-1  Creating
+ Container docker-counter-lab-redis-1  Created
+ Container docker-counter-lab-web-1  Creating
+ Container docker-counter-lab-web-1  Created
+ Container docker-counter-lab-redis-1  Starting
+ Container docker-counter-lab-redis-1  Started
+ Container docker-counter-lab-redis-1  Waiting
+ Container docker-counter-lab-redis-1  Healthy
+ Container docker-counter-lab-web-1  Starting
+ Container docker-counter-lab-web-1  Started
+
+service ready: http://127.0.0.1:8080 (2s)
+$ docker compose ps
+NAME                         IMAGE              COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+docker-counter-lab-redis-1   redis:7.4-alpine   "docker-entrypoint.s…"   redis     7 seconds ago   Up 6 seconds (healthy)   6379/tcp
+docker-counter-lab-web-1     ce-counter:lab     "python -u app.py"       web       7 seconds ago   Up 1 second              127.0.0.1:8080->8000/tcp
+
+$ curl -s http://127.0.0.1:8080/
+{"app": "Docker Lab", "visits": 1}
+
+$ curl -s http://127.0.0.1:8080/health
+{"status": "ok"}
+
+$ docker compose exec -T redis redis-cli GET visits
+1
+
+$ docker compose exec -T web python -c import socket; print(socket.gethostbyname('redis'))
+172.18.0.2
+
+$ docker compose logs --tail=20 web redis
+web-1  | Serving Docker Lab on 0.0.0.0:8000
+web-1    | 172.18.0.1 - - [01/Dec/2026 12:54:55] "GET /health HTTP/1.1" 200 -
+web-1    | 172.18.0.1 - - [01/Dec/2026 12:54:55] "GET / HTTP/1.1" 200 -
+web-1    | 172.18.0.1 - - [01/Dec/2026 12:54:55] "GET /health HTTP/1.1" 200 -
+redis-1  | 1:C 01 Dec 2026 12:54:48.779 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+redis-1  | 1:C 01 Dec 2026 12:54:48.779 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+redis-1  | 1:C 01 Dec 2026 12:54:48.779 * Redis version=7.4.12, bits=64, commit=00000000, modified=0, pid=1, just started
+redis-1  | 1:C 01 Dec 2026 12:54:48.779 * Configuration loaded
+redis-1  | 1:M 01 Dec 2026 12:54:48.779 * Increased maximum number of open files to 10032 (it was originally set to 1024).
+redis-1  | 1:M 01 Dec 2026 12:54:48.779 * monotonic clock: POSIX clock_gettime
+redis-1  | 1:M 01 Dec 2026 12:54:48.780 * Running mode=standalone, port=6379.
+redis-1  | 1:M 01 Dec 2026 12:54:48.780 * Server initialized
+redis-1  | 1:M 01 Dec 2026 12:54:48.782 * Creating AOF base file appendonly.aof.1.base.rdb on server start
+redis-1  | 1:M 01 Dec 2026 12:54:48.786 * Creating AOF incr file appendonly.aof.1.incr.aof on server start
+redis-1  | 1:M 01 Dec 2026 12:54:48.786 * Ready to accept connections tcp
+

@@ -1,0 +1,168 @@
+=== Assignment 2: independent counters for groups A and B ===
+date: 2026-12-01T19:56:08+07:00
+
+$ docker compose config --quiet
+
+$ docker compose up -d --build
+#1 [internal] load local bake definitions
+#1 reading from stdin 557B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 208B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-alpine
+#3 DONE 0.9s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 78B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 1.49kB 0.0s done
+#5 DONE 0.0s
+
+#6 [1/5] FROM docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+#6 resolve docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 0.0s done
+#6 DONE 0.0s
+
+#7 [2/5] WORKDIR /app
+#7 CACHED
+
+#8 [3/5] COPY requirements.txt .
+#8 CACHED
+
+#9 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#9 CACHED
+
+#10 [5/5] COPY app.py .
+#10 DONE 0.0s
+
+#11 exporting to image
+#11 exporting layers 0.1s done
+#11 exporting manifest sha256:dfd44343f90ea9326818ff2c58d9f62b5451b5e695b387495cc20dcea9984d31 done
+#11 exporting config sha256:106fda80419bafd0612b03b3f0ada4b9fdab3955bea3bb2f7c626ed62ce5bfdb done
+#11 exporting attestation manifest sha256:63483e33d5c471c3c7205f6483364ab9d51cee740f194f30f192f35ce7689df0 0.0s done
+#11 exporting manifest list sha256:c83e30917f00d16f2b2054a9cff63eaf9b2e2f90bcda3aba700f7a9313d6b5fc done
+#11 naming to docker.io/library/ce-counter:lab done
+#11 unpacking to docker.io/library/ce-counter:lab 0.0s done
+#11 DONE 0.1s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+ ce-counter:lab  Built
+ Container docker-counter-lab-redis-1  Running
+ Container docker-counter-lab-web-b-1  Creating
+ Container docker-counter-lab-web-1  Recreate
+ Container docker-counter-lab-web-b-1  Created
+ Container docker-counter-lab-web-1  Recreated
+ Container docker-counter-lab-redis-1  Waiting
+ Container docker-counter-lab-redis-1  Waiting
+ Container docker-counter-lab-redis-1  Healthy
+ Container docker-counter-lab-web-b-1  Starting
+ Container docker-counter-lab-redis-1  Healthy
+ Container docker-counter-lab-web-1  Starting
+ Container docker-counter-lab-web-b-1  Started
+ Container docker-counter-lab-web-1  Started
+
+healthy: service web after 6s
+healthy: service web-b after 1s
+$ docker compose ps
+NAME                         IMAGE              COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+docker-counter-lab-redis-1   redis:7.4-alpine   "docker-entrypoint.s…"   redis     About a minute ago   Up About a minute (healthy)   6379/tcp
+docker-counter-lab-web-1     ce-counter:lab     "python -u app.py"       web       18 seconds ago       Up 6 seconds (healthy)        127.0.0.1:8080->8000/tcp
+docker-counter-lab-web-b-1   ce-counter:lab     "python -u app.py"       web-b     18 seconds ago       Up 6 seconds (healthy)        127.0.0.1:8081->8000/tcp
+
+$ curl -s http://127.0.0.1:8080/
+{"app": "CE Docker - Group A", "visits": 1}
+
+$ curl -s http://127.0.0.1:8081/
+{"app": "CE Docker - Group B", "visits": 1}
+
+$ docker compose exec -T redis redis-cli MGET visits:a visits:b
+1
+1
+
+$ curl -s http://127.0.0.1:8080/
+{"app": "CE Docker - Group A", "visits": 2}
+
+$ curl -s http://127.0.0.1:8080/
+{"app": "CE Docker - Group A", "visits": 3}
+
+$ docker compose exec -T redis redis-cli MGET visits:a visits:b
+3
+1
+
+$ curl -s http://127.0.0.1:8081/
+{"app": "CE Docker - Group B", "visits": 2}
+
+$ curl -s http://127.0.0.1:8081/
+{"app": "CE Docker - Group B", "visits": 3}
+
+$ docker compose exec -T redis redis-cli MGET visits:a visits:b
+3
+3
+
+$ docker compose down
+ Container docker-counter-lab-web-b-1  Stopping
+ Container docker-counter-lab-web-1  Stopping
+ Container docker-counter-lab-web-1  Stopped
+ Container docker-counter-lab-web-1  Removing
+ Container docker-counter-lab-web-1  Removed
+ Container docker-counter-lab-web-b-1  Stopped
+ Container docker-counter-lab-web-b-1  Removing
+ Container docker-counter-lab-web-b-1  Removed
+ Container docker-counter-lab-redis-1  Stopping
+ Container docker-counter-lab-redis-1  Stopped
+ Container docker-counter-lab-redis-1  Removing
+ Container docker-counter-lab-redis-1  Removed
+ Network docker-counter-lab_default  Removing
+ Network docker-counter-lab_default  Removed
+
+$ docker compose up -d
+ Network docker-counter-lab_default  Creating
+ Network docker-counter-lab_default  Created
+ Container docker-counter-lab-redis-1  Creating
+ Container docker-counter-lab-redis-1  Created
+ Container docker-counter-lab-web-b-1  Creating
+ Container docker-counter-lab-web-1  Creating
+ Container docker-counter-lab-web-b-1  Created
+ Container docker-counter-lab-web-1  Created
+ Container docker-counter-lab-redis-1  Starting
+ Container docker-counter-lab-redis-1  Started
+ Container docker-counter-lab-redis-1  Waiting
+ Container docker-counter-lab-redis-1  Waiting
+ Container docker-counter-lab-redis-1  Healthy
+ Container docker-counter-lab-web-b-1  Starting
+ Container docker-counter-lab-redis-1  Healthy
+ Container docker-counter-lab-web-1  Starting
+ Container docker-counter-lab-web-b-1  Started
+ Container docker-counter-lab-web-1  Started
+
+healthy: service web after 6s
+healthy: service web-b after 1s
+$ docker compose exec -T redis redis-cli MGET visits:a visits:b
+3
+3
+
+$ curl -s http://127.0.0.1:8080/
+{"app": "CE Docker - Group A", "visits": 4}
+
+$ docker compose exec -T redis redis-cli MGET visits:a visits:b
+4
+3
+
+$ curl -s http://127.0.0.1:8081/
+{"app": "CE Docker - Group B", "visits": 4}
+
+$ docker compose exec -T redis redis-cli MGET visits:a visits:b
+4
+4
+
+$ docker compose ps
+NAME                         IMAGE              COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+docker-counter-lab-redis-1   redis:7.4-alpine   "docker-entrypoint.s…"   redis     14 seconds ago   Up 12 seconds (healthy)   6379/tcp
+docker-counter-lab-web-1     ce-counter:lab     "python -u app.py"       web       13 seconds ago   Up 7 seconds (healthy)    127.0.0.1:8080->8000/tcp
+docker-counter-lab-web-b-1   ce-counter:lab     "python -u app.py"       web-b     13 seconds ago   Up 7 seconds (healthy)    127.0.0.1:8081->8000/tcp
+
