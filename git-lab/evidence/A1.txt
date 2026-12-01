@@ -1,0 +1,82 @@
+$ git status
+On branch main
+nothing to commit, working tree clean
+
+$ git switch -c study-plan
+Switched to a new branch 'study-plan'
+
+$ git add study-plan.md
+warning: in the working copy of 'study-plan.md', LF will be replaced by CRLF the next time Git touches it
+
+$ git commit -m Create study plan
+[study-plan c0a4d47] Create study plan
+ 1 file changed, 10 insertions(+)
+ create mode 100644 study-plan.md
+
+$ git diff
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'study-plan.md', LF will be replaced by CRLF the next time Git touches it
+diff --git a/README.md b/README.md
+index 5c57082..057550e 100644
+--- a/README.md
++++ b/README.md
+@@ -4,3 +4,4 @@ Student ID: 68111267
+ Major: Computer Engineering
+ Goal: Learn how to use Git.
+ Favorite topic: Embedded systems
++[My Study Plan](study-plan.md)
+diff --git a/study-plan.md b/study-plan.md
+index ac41767..320530d 100644
+--- a/study-plan.md
++++ b/study-plan.md
+@@ -2,9 +2,12 @@
+ 
+ ## 1. Git
+ Reason: Keep track of project changes and work with teammates safely.
++Practice: Use branches and commits in every class project this semester.
+ 
+ ## 2. Python
+ Reason: Build small automation scripts for everyday tasks.
++Practice: Write a program that reads a name and prints a greeting.
+ 
+ ## 3. Embedded systems
+ Reason: Understand how software controls real hardware.
++Practice: Blink an LED and read a button on an Arduino board.
+
+$ git add study-plan.md README.md
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'study-plan.md', LF will be replaced by CRLF the next time Git touches it
+
+$ git commit -m Add practice tasks and plan link
+[study-plan 8816ea3] Add practice tasks and plan link
+ 2 files changed, 4 insertions(+)
+
+$ git switch main
+Switched to branch 'main'
+
+$ ls
+README.md
+topics.txt
+
+$ git merge --ff-only study-plan
+Updating f93c8e9..8816ea3
+Fast-forward
+ README.md     |  1 +
+ study-plan.md | 13 +++++++++++++
+ 2 files changed, 14 insertions(+)
+ create mode 100644 study-plan.md
+
+$ ls
+README.md
+study-plan.md
+topics.txt
+
+$ cat README.md
+# My Student Profile
+Name: Chanitchai
+Student ID: 68111267
+Major: Computer Engineering
+Goal: Learn how to use Git.
+Favorite topic: Embedded systems
+[My Study Plan](study-plan.md)
+

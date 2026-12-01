@@ -1,0 +1,10 @@
+$ git --no-pager log --oneline --decorate
+f93c8e9 (HEAD -> main) Add favorite topic
+084aedb (add-topics) Add learning topics
+4fa229c Add learning goal
+9836cab Create student profile
+
+$ git status
+On branch main
+nothing to commit, working tree clean
+

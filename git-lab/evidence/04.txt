@@ -1,0 +1,24 @@
+$ git --no-pager log --oneline
+4fa229c Add learning goal
+9836cab Create student profile
+
+$ git diff
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+diff --git a/README.md b/README.md
+index 6a0b14d..b91fb9c 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,5 @@
+ # My Student Profile
+-Name: Chanitchai
++Name: WRONG NAME
+ Student ID: 68111267
+ Major: Computer Engineering
+ Goal: Learn how to use Git.
+
+$ git restore README.md
+
+$ git status
+On branch main
+nothing to commit, working tree clean
+

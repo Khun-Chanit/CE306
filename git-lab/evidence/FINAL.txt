@@ -1,0 +1,17 @@
+$ git --no-pager log --oneline --decorate
+d7709c3 (HEAD -> main) Revert "Set incorrect learning goal"
+d1c223c Set incorrect learning goal
+8816ea3 (study-plan) Add practice tasks and plan link
+c0a4d47 Create study plan
+f93c8e9 Add favorite topic
+084aedb (add-topics) Add learning topics
+4fa229c Add learning goal
+9836cab Create student profile
+
+$ git rev-list --count main
+8
+
+$ git status
+On branch main
+nothing to commit, working tree clean
+

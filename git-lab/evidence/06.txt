@@ -1,0 +1,19 @@
+$ git diff
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+diff --git a/README.md b/README.md
+index 6a0b14d..5c57082 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,4 @@ Name: Chanitchai
+ Student ID: 68111267
+ Major: Computer Engineering
+ Goal: Learn how to use Git.
++Favorite topic: Embedded systems
+
+$ git add README.md
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+
+$ git commit -m Add favorite topic
+[main f93c8e9] Add favorite topic
+ 1 file changed, 1 insertion(+)
+

@@ -1,0 +1,45 @@
+$ git switch -c add-topics
+Switched to a new branch 'add-topics'
+
+$ git branch
+* add-topics
+  main
+
+$ git add topics.txt
+warning: in the working copy of 'topics.txt', LF will be replaced by CRLF the next time Git touches it
+
+$ git commit -m Add learning topics
+[add-topics 084aedb] Add learning topics
+ 1 file changed, 3 insertions(+)
+ create mode 100644 topics.txt
+
+$ git status
+On branch add-topics
+nothing to commit, working tree clean
+
+$ git switch main
+Switched to branch 'main'
+
+$ ls
+README.md
+
+$ git merge --ff-only add-topics
+Updating 4fa229c..084aedb
+Fast-forward
+ topics.txt | 3 +++
+ 1 file changed, 3 insertions(+)
+ create mode 100644 topics.txt
+
+$ ls
+README.md
+topics.txt
+
+$ git status
+On branch main
+nothing to commit, working tree clean
+
+$ git --no-pager log --oneline --decorate
+084aedb (HEAD -> main, add-topics) Add learning topics
+4fa229c Add learning goal
+9836cab Create student profile
+
